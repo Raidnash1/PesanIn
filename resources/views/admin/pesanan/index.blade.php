@@ -157,7 +157,7 @@
                                 <td>{{ $order->quantity }}</td>
                                 <td>{{ $order->total_harga }}</td>
                                 @if ($order->status == 1)
-                                    <td>Menunggu Pembayaran</td>
+                                    <td>Menunggu Kasir</td>
                                 @elseif ($order->status == 2)
                                     <td>Antri</td>
                                 @elseif ($order->status == 3)

@@ -49,6 +49,20 @@
                 </li>
 
                 <li class="sidebar-list">
+                    <a class="sidebar-link sidebar-title link-nav" href="{{ route('kasir.meja') }}">
+                        <i data-feather="grid"></i>
+                        <span>Denah Meja</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-list">
+                    <a class="sidebar-link sidebar-title link-nav" href="{{ route('dapur.index') }}" target="_blank">
+                        <i data-feather="monitor"></i>
+                        <span>Layar Dapur</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-list">
                     <a class="sidebar-link sidebar-title link-nav" href="{{ route('admin.pengaturan.edit') }}">
                         <i data-feather="settings"></i>
                         <span>Pengaturan Kedai</span>

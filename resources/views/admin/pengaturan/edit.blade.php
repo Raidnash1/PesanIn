@@ -62,6 +62,16 @@
                                 "open cash drawer" di pengaturan driver-nya.
                             </small>
                         </div>
+                        <div class="mb-3 form-check">
+                            <input type="hidden" name="qr_order_aktif" value="0">
+                            <input type="checkbox" class="form-check-input" id="qr_order_aktif" name="qr_order_aktif" value="1"
+                                @checked(old('qr_order_aktif', $kedai->qr_order_aktif ?? true))>
+                            <label class="form-check-label" for="qr_order_aktif">Tamu bisa memesan sendiri lewat QR meja</label>
+                            <div><small class="text-muted">
+                                Matikan sementara bila ada pesanan iseng. QR tiap meja bisa dicetak di menu
+                                <a href="{{ route('admin.tables.index') }}">Data Meja</a>.
+                            </small></div>
+                        </div>
                         <button type="submit" class="btn btn-primary">Simpan</button>
                     </form>
                 </div>

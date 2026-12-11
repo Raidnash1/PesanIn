@@ -43,6 +43,10 @@ class CartController extends Controller
             return redirect()->back()->with('error', 'Menu ini bukan dari kedai Anda.');
         }
 
+        if (! $menu->tersedia) {
+            return redirect()->back()->with('warning', "Maaf, {$menu->name} sedang habis.");
+        }
+
         $cart = Cart::firstOrNew([
             'id_pelanggan' => $this->pelangganId(),
             'id_menu' => $data['id_menu'],

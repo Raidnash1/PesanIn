@@ -20,7 +20,7 @@ class Kasir
     /**
      * @param  array  $data   jenis, table_id, nama_pelanggan, catatan, diskon_tipe, diskon_nilai
      * @param  array  $items  [['menu_id' => 1, 'qty' => 2, 'catatan' => 'pedas'], ...]
-     * @param  string $sumber kasir (langsung ke dapur) | pelanggan (ke dapur setelah lunas)
+     * @param  string $sumber kasir (langsung ke dapur) | pelanggan / qr (ke dapur setelah diterima kasir atau lunas)
      */
     public function buatTransaksi(User $kedai, array $data, array $items, string $sumber, ?User $kasir = null, ?Pelanggan $pelanggan = null): Transaksi
     {
@@ -53,12 +53,15 @@ class Kasir
         });
     }
 
-    public function tambahItem(Transaksi $transaksi, array $items): Transaksi
+    /**
+     * @param  bool  $keDapur  true bila ditambahkan kasir (langsung ke dapur), false bila dari pesanan mandiri
+     */
+    public function tambahItem(Transaksi $transaksi, array $items, bool $keDapur = true): Transaksi
     {
         $this->pastikanBisaDiubah($transaksi);
 
-        return DB::transaction(function () use ($transaksi, $items) {
-            $this->simpanItem($transaksi, $items, $transaksi->sumber === 'kasir' ? 'antri' : 'menunggu');
+        return DB::transaction(function () use ($transaksi, $items, $keDapur) {
+            $this->simpanItem($transaksi, $items, $keDapur ? 'antri' : 'menunggu');
 
             return $transaksi->hitungUlang();
         });
@@ -144,8 +147,8 @@ class Kasir
                 $transaksi->status_bayar = 'lunas';
                 $transaksi->status = 'selesai';
                 $transaksi->dibayar_at = now();
-                // Pesanan yang menunggu pembayaran (pesanan mandiri) baru dikirim ke dapur.
-                $transaksi->items()->where('status', 'menunggu')->update(['status' => 'antri']);
+                // Pesanan mandiri yang belum diterima kasir langsung dikirim ke dapur.
+                $this->kirimKeDapur($transaksi);
             } else {
                 $transaksi->status_bayar = 'sebagian';
             }
@@ -154,6 +157,23 @@ class Kasir
 
             return $pembayaran;
         });
+    }
+
+    /**
+     * Kasir menerima pesanan mandiri (QR meja / aplikasi): item yang menunggu dikirim ke dapur
+     * tanpa harus lunas dulu (bayar belakangan).
+     */
+    public function terimaPesanan(Transaksi $transaksi): int
+    {
+        $this->pastikanBisaDiubah($transaksi);
+
+        $jumlah = $this->kirimKeDapur($transaksi);
+
+        if ($jumlah === 0) {
+            throw ValidationException::withMessages(['transaksi' => 'Tidak ada pesanan baru yang menunggu.']);
+        }
+
+        return $jumlah;
     }
 
     public function batalkan(Transaksi $transaksi): Transaksi
@@ -192,6 +212,10 @@ class Kasir
                 throw ValidationException::withMessages(['items' => 'Ada menu yang tidak tersedia di kedai ini.']);
             }
 
+            if (! $menu->tersedia) {
+                throw ValidationException::withMessages(['items' => "Maaf, {$menu->name} sedang habis."]);
+            }
+
             $transaksi->items()->create([
                 'menu_id' => $menu->id,
                 'nama_menu' => $menu->name,
@@ -199,8 +223,14 @@ class Kasir
                 'qty' => (int) $item['qty'],
                 'catatan' => isset($item['catatan']) ? mb_substr(trim($item['catatan']), 0, 150) ?: null : null,
                 'status' => $status,
+                'ke_dapur_at' => $status === 'antri' ? now() : null,
             ]);
         }
+    }
+
+    private function kirimKeDapur(Transaksi $transaksi): int
+    {
+        return $transaksi->items()->where('status', 'menunggu')->update(['status' => 'antri', 'ke_dapur_at' => now()]);
     }
 
     private function pastikanBisaDiubah(Transaksi $transaksi): void
