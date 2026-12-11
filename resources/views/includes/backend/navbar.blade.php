@@ -22,18 +22,21 @@
                         </span>
                     </a>
                 </li>
+                @if (in_array((string) auth()->user()->role, ['1', 'kasir'], true))
                 <li class="level-menu outside">
-                    <a class="nav-link" style="background-color: #ffefbe" href="{{ '/admin/reservations/create' }}">
+                    <a class="nav-link" style="background-color: #ffefbe" href="{{ route('kasir.index') }}">
                         <i data-feather="plus-square"></i>
                         <span class="d-none d-sm-none d-md-inline-block">
                             Tambah Transaksi
                         </span>
                     </a>
                 </li>
+                @endif
             </ul>
         </div>
         <div class="nav-right col-8 pull-right right-header p-0">
             <ul class="nav-menus">
+                @if (auth()->user()->isPemilik())
                 <li class="text-decoration-none">
                     <a href="{{ url('admin/reservations') }}" data-toggle="tooltip" data-placement="bottom"
                         title="Reservasi">
@@ -59,6 +62,7 @@
                         </a>
                     </a>
                 </li>
+                @endif
                 <li>
                     <div class="mode">
                         <a href="#" data-toggle="tooltip" data-placement="bottom" title="Dark Mode">
@@ -79,7 +83,7 @@
                             width="40px">
                         <div class="media-body">
                             <span>{{ Auth::user()->nama_user }}</span>
-                            <p class="mb-0 font-roboto">🔑 Administrator
+                            <p class="mb-0 font-roboto">🔑 {{ Auth::user()->peran_label }}
                                 <i class="middle fa fa-angle-down"></i>
                             </p>
                         </div>

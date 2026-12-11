@@ -31,13 +31,22 @@ class AuthenticatedSessionController extends Controller
         $kredensial = ['email' => $request->email, 'password' => $request->password];
 
         if (Auth::guard('web')->attempt($kredensial)) {
-            $request->session()->regenerate();
+            $user = Auth::guard('web')->user();
 
-            if (Auth::guard('web')->user()->role === 'superadmin') {
-                return redirect()->route('superadmin.langganan.index');
+            if ($user->aktif === false) {
+                Auth::guard('web')->logout();
+
+                return back()->withErrors(['email' => 'Akun Anda sudah dinonaktifkan pemilik kedai.'])->onlyInput('email');
             }
 
-            return redirect()->intended(RouteServiceProvider::HOME);
+            $request->session()->regenerate();
+
+            return match ((string) $user->role) {
+                'superadmin' => redirect()->route('superadmin.langganan.index'),
+                'kasir' => redirect()->route('kasir.index'),
+                'dapur' => redirect()->route('dapur.index'),
+                default => redirect()->intended(RouteServiceProvider::HOME),
+            };
         }
 
         if (Auth::guard('pelanggan')->attempt($kredensial)) {

@@ -23,9 +23,9 @@ class DapurController extends Controller
     public function index()
     {
         return view('admin.dapur.index', [
-            'kedai' => Auth::user(),
-            'tiket' => $this->dapur->tiketAktif(Auth::id()),
-            'menus' => Menu::where('user_id', Auth::id())->orderBy('name')->get(['id', 'name', 'tersedia']),
+            'kedai' => $this->kedai(),
+            'tiket' => $this->dapur->tiketAktif($this->kedaiId()),
+            'menus' => Menu::where('user_id', $this->kedaiId())->orderBy('name')->get(['id', 'name', 'tersedia']),
         ]);
     }
 
@@ -34,12 +34,12 @@ class DapurController extends Controller
      */
     public function tiket()
     {
-        return view('admin.dapur._tiket', ['tiket' => $this->dapur->tiketAktif(Auth::id())]);
+        return view('admin.dapur._tiket', ['tiket' => $this->dapur->tiketAktif($this->kedaiId())]);
     }
 
     public function majukanItem(Request $request, int $item)
     {
-        $item = TransaksiItem::whereHas('transaksi', fn ($q) => $q->where('user_id', Auth::id()))->findOrFail($item);
+        $item = TransaksiItem::whereHas('transaksi', fn ($q) => $q->where('user_id', $this->kedaiId()))->findOrFail($item);
         $status = $this->dapur->majukan($item);
 
         return $this->balas($request, ['status' => $status], $item->nama_menu . ': ' . TransaksiItem::STATUS[$status]);
@@ -61,7 +61,7 @@ class DapurController extends Controller
         $transaksi = $this->transaksiKedai($kode);
         $transaksi->load(['meja', 'pelanggan', 'items' => fn ($q) => $q->whereNotIn('status', ['batal', 'menunggu'])->orderBy('id')]);
 
-        return view('admin.dapur.cetak', ['transaksi' => $transaksi, 'kedai' => Auth::user()]);
+        return view('admin.dapur.cetak', ['transaksi' => $transaksi, 'kedai' => $this->kedai()]);
     }
 
     /**
@@ -69,7 +69,7 @@ class DapurController extends Controller
      */
     public function aturMenu(Request $request, Menu $menu)
     {
-        abort_unless((int) $menu->user_id === (int) Auth::id(), 403);
+        abort_unless((int) $menu->user_id === $this->kedaiId(), 403);
 
         $menu->update(['tersedia' => ! $menu->tersedia]);
 
@@ -87,6 +87,6 @@ class DapurController extends Controller
 
     private function transaksiKedai(string $kode): Transaksi
     {
-        return Transaksi::milikKedai(Auth::id())->where('kode', $kode)->firstOrFail();
+        return Transaksi::milikKedai($this->kedaiId())->where('kode', $kode)->firstOrFail();
     }
 }

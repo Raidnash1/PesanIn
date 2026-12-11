@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Aktivitas;
 use App\Models\Menu;
+use App\Models\Shift;
 use App\Models\Table;
 use App\Models\Transaksi;
 use App\Services\Kasir;
@@ -23,7 +25,7 @@ class KasirController extends Controller
      */
     public function index(Request $request)
     {
-        $kedai = Auth::user();
+        $kedai = $this->kedai();
         $menus = Menu::with('categories')->where('user_id', $kedai->id)->orderBy('name')->get();
         $kategori = $menus->pluck('categories')->flatten()->unique('id')->sortBy('name')->values();
 
@@ -43,7 +45,9 @@ class KasirController extends Controller
 
         $mejaDipilih = (int) $request->query('meja') ?: null;
 
-        return view('admin.kasir.index', compact('kedai', 'menus', 'kategori', 'tagihanTerbuka', 'meja', 'mejaTerisi', 'tambahKe', 'mejaDipilih'));
+        $shift = Shift::milik(Auth::user());
+
+        return view('admin.kasir.index', compact('kedai', 'menus', 'kategori', 'tagihanTerbuka', 'meja', 'mejaTerisi', 'tambahKe', 'mejaDipilih', 'shift'));
     }
 
     /**
@@ -51,7 +55,7 @@ class KasirController extends Controller
      */
     public function meja()
     {
-        $tagihan = Transaksi::milikKedai(Auth::id())
+        $tagihan = Transaksi::milikKedai($this->kedaiId())
             ->with('items')
             ->where('status', 'aktif')
             ->whereNotNull('table_id')
@@ -59,7 +63,7 @@ class KasirController extends Controller
             ->get()
             ->groupBy('table_id');
 
-        $meja = Table::where('user_id', Auth::id())->orderBy('name')->get();
+        $meja = Table::where('user_id', $this->kedaiId())->orderBy('name')->get();
 
         return view('admin.kasir.meja', compact('meja', 'tagihan'));
     }
@@ -69,7 +73,7 @@ class KasirController extends Controller
      */
     public function notifikasi()
     {
-        $menunggu = Transaksi::milikKedai(Auth::id())
+        $menunggu = Transaksi::milikKedai($this->kedaiId())
             ->where('status', 'aktif')
             ->whereHas('items', fn ($q) => $q->where('status', 'menunggu'))
             ->with('meja')
@@ -109,7 +113,7 @@ class KasirController extends Controller
             'aksi' => ['required', Rule::in(['simpan', 'bayar'])],
         ], $this->aturanItem()));
 
-        $transaksi = $this->kasir->buatTransaksi(Auth::user(), $data, $data['items'], 'kasir', Auth::user());
+        $transaksi = $this->kasir->buatTransaksi($this->kedai(), $data, $data['items'], 'kasir', Auth::user());
 
         if ($data['aksi'] === 'bayar') {
             return redirect()->route('kasir.show', $transaksi->kode);
@@ -123,7 +127,12 @@ class KasirController extends Controller
         $transaksi = $this->transaksiKedai($kode);
         $transaksi->load(['items', 'pembayarans', 'meja', 'pelanggan']);
 
-        return view('admin.kasir.show', ['transaksi' => $transaksi, 'kedai' => Auth::user()]);
+        return view('admin.kasir.show', [
+            'transaksi' => $transaksi,
+            'kedai' => $this->kedai(),
+            'shift' => Shift::milik(Auth::user()),
+            'wajibShift' => $this->wajibShift(),
+        ]);
     }
 
     public function tambahItem(Request $request, string $kode)
@@ -136,7 +145,13 @@ class KasirController extends Controller
 
     public function hapusItem(string $kode, int $item)
     {
-        $this->kasir->hapusItem($this->transaksiKedai($kode), $item);
+        $transaksi = $this->transaksiKedai($kode);
+        $hapus = $transaksi->items()->find($item);
+        $this->kasir->hapusItem($transaksi, $item);
+
+        if ($hapus) {
+            Aktivitas::catat(Auth::user(), 'hapus_item', "{$hapus->qty}× {$hapus->nama_menu} (Rp" . number_format($hapus->subtotal, 0, ',', '.') . ')', $kode);
+        }
 
         return redirect()->route('kasir.show', $kode)->with('success', 'Item dihapus dari tagihan.');
     }
@@ -148,7 +163,11 @@ class KasirController extends Controller
             'diskon_nilai' => ['nullable', 'numeric', 'min:0'],
         ]);
 
-        $this->kasir->aturDiskon($this->transaksiKedai($kode), $data['diskon_tipe'], (float) ($data['diskon_nilai'] ?? 0));
+        $transaksi = $this->kasir->aturDiskon($this->transaksiKedai($kode), $data['diskon_tipe'], (float) ($data['diskon_nilai'] ?? 0));
+
+        Aktivitas::catat(Auth::user(), 'diskon', $transaksi->diskon_tipe
+            ? ($transaksi->diskon_tipe === 'persen' ? (float) $transaksi->diskon_nilai . '%' : 'Rp' . number_format($transaksi->diskon_nilai, 0, ',', '.')) . ' = Rp' . number_format($transaksi->diskon, 0, ',', '.')
+            : 'Diskon dihapus', $kode);
 
         return redirect()->route('kasir.show', $kode)->with('success', 'Diskon diperbarui.');
     }
@@ -162,13 +181,20 @@ class KasirController extends Controller
             'catatan' => ['nullable', 'string', 'max:100'],
         ]);
 
+        $shift = Shift::milik(Auth::user());
+
+        if (! $shift && $this->wajibShift()) {
+            return redirect()->route('shift.index')->with('warning', 'Buka shift dulu sebelum menerima pembayaran.');
+        }
+
         $pembayaran = $this->kasir->bayar(
             $this->transaksiKedai($kode),
             $data['metode'],
             (int) $data['jumlah'],
             isset($data['diterima']) ? (int) $data['diterima'] : null,
             Auth::user(),
-            $data['catatan'] ?? null
+            $data['catatan'] ?? null,
+            $shift?->id
         );
 
         $pesan = $pembayaran->kembalian > 0
@@ -180,7 +206,8 @@ class KasirController extends Controller
 
     public function batal(string $kode)
     {
-        $this->kasir->batalkan($this->transaksiKedai($kode));
+        $transaksi = $this->kasir->batalkan($this->transaksiKedai($kode));
+        Aktivitas::catat(Auth::user(), 'batal_tagihan', 'Total Rp' . number_format($transaksi->total, 0, ',', '.') . ' · ' . $transaksi->nama_tampil, $kode);
 
         return redirect()->route('kasir.index')->with('warning', "Tagihan {$kode} dibatalkan.");
     }
@@ -193,12 +220,20 @@ class KasirController extends Controller
         $transaksi = $this->transaksiKedai($kode);
         $transaksi->load(['items' => fn ($q) => $q->where('status', '!=', 'batal'), 'pembayarans', 'meja', 'pelanggan', 'kasir']);
 
-        return view('admin.kasir.struk', ['transaksi' => $transaksi, 'kedai' => Auth::user()]);
+        return view('admin.kasir.struk', ['transaksi' => $transaksi, 'kedai' => $this->kedai()]);
     }
 
     private function transaksiKedai(string $kode): Transaksi
     {
-        return Transaksi::milikKedai(Auth::id())->where('kode', $kode)->firstOrFail();
+        return Transaksi::milikKedai($this->kedaiId())->where('kode', $kode)->firstOrFail();
+    }
+
+    /**
+     * Akun kasir wajib membuka shift sebelum menerima uang; pemilik boleh tanpa shift.
+     */
+    private function wajibShift(): bool
+    {
+        return (string) Auth::user()->role === 'kasir';
     }
 
     private function aturanItem(): array

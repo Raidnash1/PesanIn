@@ -24,6 +24,18 @@
         </div>
     @endif
 
+    @if (! $shift)
+        <div class="alert alert-{{ auth()->user()->isPemilik() ? 'light border' : 'warning' }} d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>
+                Belum buka shift.
+                {{ auth()->user()->isPemilik()
+                    ? 'Buka shift supaya uang laci & penjualan tercatat per sesi (opsional untuk pemilik).'
+                    : 'Buka shift dulu sebelum menerima pembayaran.' }}
+            </span>
+            <a href="{{ route('shift.index') }}" class="btn btn-sm {{ auth()->user()->isPemilik() ? 'btn-outline-dark' : 'btn-dark' }}">Buka Shift</a>
+        </div>
+    @endif
+
     @if ($tambahKe)
         <div class="alert alert-info d-flex justify-content-between align-items-center">
             <span>

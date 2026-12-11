@@ -62,7 +62,7 @@ class PesananController extends Controller
     private function itemKedai()
     {
         return TransaksiItem::with('transaksi.meja', 'transaksi.pelanggan')
-            ->whereHas('transaksi', fn ($query) => $query->where('user_id', Auth::id()));
+            ->whereHas('transaksi', fn ($query) => $query->where('user_id', $this->kedaiId()));
     }
 
     private function tampilkan(?string $status = null)
@@ -75,7 +75,7 @@ class PesananController extends Controller
 
         // Tagihan yang belum lunas, diproses lewat halaman kasir.
         $menungguBayar = in_array($status, [null, 'menunggu'], true)
-            ? Transaksi::milikKedai(Auth::id())->with('meja', 'pelanggan', 'items')->where('status', 'aktif')->orderBy('id')->get()
+            ? Transaksi::milikKedai($this->kedaiId())->with('meja', 'pelanggan', 'items')->where('status', 'aktif')->orderBy('id')->get()
             : collect();
 
         return view('admin.pesanan.index', compact('items', 'menungguBayar'));
