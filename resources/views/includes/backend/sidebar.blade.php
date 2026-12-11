@@ -19,6 +19,21 @@
                     </div>
                 </li>
 
+                @if (auth()->user() && auth()->user()->role === 'superadmin')
+                <li class="sidebar-list">
+                    <a class="sidebar-link sidebar-title link-nav" href="{{ route('superadmin.langganan.index') }}">
+                        <i data-feather="credit-card"></i>
+                        <span>Langganan Kedai</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-list">
+                    <a class="sidebar-link sidebar-title link-nav" href="{{ route('superadmin.pengaturan') }}">
+                        <i data-feather="settings"></i>
+                        <span>Info Pembayaran</span>
+                    </a>
+                </li>
+                @else
                 <li class="sidebar-list">
                     <a class="sidebar-link sidebar-title link-nav" href="{{ url('admin') }}">
                         <i data-feather="home"></i>
@@ -132,6 +147,7 @@
 
                     </ul>
                 </li>
+                @endif
 
             </ul>
         </div>

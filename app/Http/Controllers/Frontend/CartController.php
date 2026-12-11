@@ -4,17 +4,13 @@ namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cart;
-use App\Models\Langganan;
 use App\Models\Menu;
-use App\Models\PaketLangganan;
 use App\Models\Table;
 use App\Models\User;
 use App\Services\Kasir;
-use App\Services\Midtrans;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 class CartController extends Controller
@@ -121,71 +117,6 @@ class CartController extends Controller
         });
 
         return redirect()->route('pembayaran', $transaksi->kode);
-    }
-
-    public function berlangganan(Request $request, Midtrans $midtrans)
-    {
-        $data = $request->validate([
-            'id_paketLangganan' => ['required', 'exists:paket_langganans,id'],
-        ]);
-
-        $user = Auth::guard('web')->user();
-        // Harga selalu diambil dari database, bukan dari form.
-        $paket = PaketLangganan::findOrFail($data['id_paketLangganan']);
-
-        $langganan = Langganan::create([
-            'user_id' => $user->id,
-            'paket_langganan_id' => $paket->id,
-            'status' => '1',
-        ]);
-
-        try {
-            $snapToken = $midtrans->snapToken([
-                'transaction_details' => [
-                    'order_id' => 'LGN-' . $langganan->id . '-' . now()->format('YmdHis'),
-                    'gross_amount' => (int) $paket->price,
-                ],
-                'customer_details' => [
-                    'first_name' => $user->nama_user,
-                    'email' => $user->email,
-                ],
-            ], config('midtrans.server_key2'));
-        } catch (\Exception $e) {
-            Log::error('Gagal membuat transaksi langganan Midtrans', ['langganan' => $langganan->id, 'error' => $e->getMessage()]);
-            $langganan->delete();
-
-            return redirect()->route('langganan.index')
-                ->with('error', 'Pembayaran sedang tidak bisa diproses. Silakan coba lagi.');
-        }
-
-        return view('langganan.paymentLangganan', compact('snapToken', 'user', 'paket', 'langganan'));
-    }
-
-    /**
-     * Notifikasi pembayaran langganan dari Midtrans (routes/api.php).
-     */
-    public function callback2(Request $request, Midtrans $midtrans)
-    {
-        if (! $midtrans->signatureValid($request, config('midtrans.server_key2'))) {
-            return response()->json(['message' => 'Signature tidak valid'], 403);
-        }
-
-        // Format order_id: "LGN-{id}-{waktu}" (transaksi lama memakai id saja).
-        $cocok = preg_match('/^(?:LGN-)?(\d+)(?:-\d+)?$/', (string) $request->input('order_id'), $m);
-
-        if ($cocok && $midtrans->isPaid($request)) {
-            $langganan = Langganan::find($m[1]);
-
-            if ($langganan && (string) $langganan->status === '1') {
-                $langganan->update([
-                    'status' => '2',
-                    'start_date' => now(),
-                    'end_date' => now()->addMonth(),
-                ]);
-            }
-        }
-
-        return response()->json(['message' => 'OK']);
     }
 
     private function pelangganId()

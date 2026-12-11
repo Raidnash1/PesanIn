@@ -15,6 +15,7 @@ use App\Http\Controllers\Frontend\CartController;
 use App\Http\Controllers\Frontend\MenuController as FrontendMenuController;
 use App\Http\Controllers\Frontend\CategoryController as FrontendCategoryController;
 use App\Http\Controllers\Frontend\LanggananController as FrontendLanggananController;
+use App\Http\Controllers\SuperAdmin\LanggananController as SuperAdminLanggananController;
 
 Route::get('/', [WelcomeController::class, 'index']);
 Route::get('/categories', [FrontendCategoryController::class, 'index'])->name('categories.index');
@@ -36,9 +37,24 @@ Route::middleware('auth:pelanggan')->group(function () {
     Route::get('/invoice/{kode}', [OrderController::class, 'invoice'])->name('invoice');
 });
 
-// Langganan kedai
+// Langganan kedai (dibayar manual, dikonfirmasi superadmin)
 Route::get('/langganan', [FrontendLanggananController::class, 'index'])->name('langganan.index');
-Route::post('/carts/berlangganan', [CartController::class, 'berlangganan'])->middleware('auth')->name('cart.berlangganan');
+Route::middleware('auth')->prefix('langganan')->name('langganan.')->controller(FrontendLanggananController::class)->group(function () {
+    Route::post('/', 'store')->name('store');
+    Route::get('/{langganan}/bayar', 'bayar')->name('bayar');
+    Route::post('/{langganan}/bukti', 'unggahBukti')->name('bukti');
+    Route::get('/{langganan}/bukti', 'lihatBukti')->name('bukti.lihat');
+});
+
+// Superadmin PesanIn
+Route::middleware(['auth', 'check.role:superadmin'])->prefix('superadmin')->name('superadmin.')
+    ->controller(SuperAdminLanggananController::class)->group(function () {
+        Route::get('/', 'index')->name('langganan.index');
+        Route::post('/langganan/{langganan}/konfirmasi', 'konfirmasi')->name('langganan.konfirmasi');
+        Route::post('/langganan/{langganan}/tolak', 'tolak')->name('langganan.tolak');
+        Route::get('/pengaturan', 'pengaturan')->name('pengaturan');
+        Route::post('/pengaturan', 'simpanPengaturan')->name('pengaturan.simpan');
+    });
 
 // Admin kedai: antrian pesanan
 Route::middleware(['auth', 'check.role:1'])->group(function () {

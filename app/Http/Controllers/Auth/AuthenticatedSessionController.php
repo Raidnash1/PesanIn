@@ -28,13 +28,25 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request)
     {
-        if (Auth::guard('web')->attempt(['email' => $request->email, 'password' => $request->password])) {
+        $kredensial = ['email' => $request->email, 'password' => $request->password];
+
+        if (Auth::guard('web')->attempt($kredensial)) {
+            $request->session()->regenerate();
+
+            if (Auth::guard('web')->user()->role === 'superadmin') {
+                return redirect()->route('superadmin.langganan.index');
+            }
+
             return redirect()->intended(RouteServiceProvider::HOME);
-        } elseif (Auth::guard('pelanggan')->attempt(['email' => $request->email, 'password' => $request->password])) {
-            
-        return redirect()->route('menus.index');
         }
-        return redirect()->route('/menus');
+
+        if (Auth::guard('pelanggan')->attempt($kredensial)) {
+            $request->session()->regenerate();
+
+            return redirect()->route('menus.index');
+        }
+
+        return back()->withErrors(['email' => 'Email atau password salah.'])->onlyInput('email');
     }
 
 

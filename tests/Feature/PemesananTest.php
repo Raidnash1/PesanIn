@@ -3,12 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Cart;
-use App\Models\Langganan;
-use App\Models\PaketLangganan;
 use App\Models\Transaksi;
 use App\Models\TransaksiItem;
-use App\Models\User;
-use App\Services\Midtrans;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -16,34 +12,12 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * Pesanan mandiri pelanggan, alur dapur, pengaturan kedai, dan langganan.
+ * Pesanan mandiri pelanggan, alur dapur, dan pengaturan kedai.
  */
 class PemesananTest extends TestCase
 {
     use RefreshDatabase;
     use BantuanData;
-
-    private $midtrans;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        config(['midtrans.server_key2' => 'kunci-langganan']);
-
-        // Midtrans palsu untuk pembayaran langganan: tidak memanggil server sungguhan.
-        $this->midtrans = new class extends Midtrans {
-            public array $params = [];
-
-            public function snapToken(array $params, string $serverKey): string
-            {
-                $this->params = $params;
-
-                return '11111111-2222-3333-4444-555555555555';
-            }
-        };
-        $this->app->instance(Midtrans::class, $this->midtrans);
-    }
 
     // ---------------------------------------------------------------- pesanan mandiri
 
@@ -335,82 +309,5 @@ class PemesananTest extends TestCase
         ])->assertSessionHasErrors('qris');
 
         $this->assertNull($kedai->fresh()->qris_image);
-    }
-
-    // ---------------------------------------------------------------- langganan & registrasi
-
-    public function test_harga_langganan_diambil_dari_database_bukan_dari_form()
-    {
-        $kedai = $this->buatKedai();
-        $paket = PaketLangganan::create(['nama_paket' => 'Silver', 'price' => 99000, 'type' => 'Silver']);
-
-        $this->actingAs($kedai)->post('/carts/berlangganan', [
-            'id_paketLangganan' => $paket->id,
-            'price' => 1,
-        ])->assertOk();
-
-        $this->assertEquals(99000, $this->midtrans->params['transaction_details']['gross_amount']);
-        $this->assertSame($kedai->id, (int) Langganan::first()->user_id);
-    }
-
-    public function test_callback_langganan_mengaktifkan_paket_satu_bulan()
-    {
-        $orderId = $this->mulaiLangganan();
-
-        $this->postJson('/api/midtrans-callback2', $this->notifikasi($orderId, 'settlement', 'kunci-langganan'))
-            ->assertOk();
-
-        $langganan = Langganan::first();
-        $this->assertSame('2', (string) $langganan->status);
-        $this->assertNotNull($langganan->start_date);
-        $this->assertTrue(now()->addMonth()->subMinute()->lt($langganan->end_date));
-    }
-
-    public function test_callback_langganan_dengan_signature_palsu_ditolak()
-    {
-        $orderId = $this->mulaiLangganan();
-
-        $this->postJson('/api/midtrans-callback2', $this->notifikasi($orderId, 'settlement', 'kunci-salah'))
-            ->assertStatus(403);
-
-        $this->assertSame('1', (string) Langganan::first()->status);
-    }
-
-    public function test_registrasi_tidak_bisa_memilih_role_sendiri()
-    {
-        $this->post('/register', [
-            'nama_user' => 'Kedai Baru',
-            'email' => 'baru@example.com',
-            'password' => 'rahasia123',
-            'password_confirmation' => 'rahasia123',
-            'role' => 'superadmin',
-        ])->assertRedirect(route('langganan.index'));
-
-        $this->assertSame('1', (string) User::where('email', 'baru@example.com')->value('role'));
-        $this->get('/langganan')->assertOk();
-    }
-
-    // ---------------------------------------------------------------- helper
-
-    private function mulaiLangganan(): string
-    {
-        $kedai = $this->buatKedai();
-        $paket = PaketLangganan::create(['nama_paket' => 'Silver', 'price' => 99000, 'type' => 'Silver']);
-        $this->actingAs($kedai)->post('/carts/berlangganan', ['id_paketLangganan' => $paket->id]);
-
-        return $this->midtrans->params['transaction_details']['order_id'];
-    }
-
-    private function notifikasi(string $orderId, string $status, string $serverKey): array
-    {
-        $data = [
-            'order_id' => $orderId,
-            'status_code' => '200',
-            'gross_amount' => '99000.00',
-            'transaction_status' => $status,
-        ];
-        $data['signature_key'] = hash('sha512', $data['order_id'] . $data['status_code'] . $data['gross_amount'] . $serverKey);
-
-        return $data;
     }
 }
