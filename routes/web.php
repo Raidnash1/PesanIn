@@ -7,6 +7,9 @@ use App\Http\Controllers\Admin\PesananController;
 use App\Http\Controllers\Admin\PengaturanKedaiController;
 use App\Http\Controllers\Admin\KasirController;
 use App\Http\Controllers\Admin\DapurController;
+use App\Http\Controllers\Admin\ShiftController;
+use App\Http\Controllers\Admin\KaryawanController;
+use App\Http\Controllers\Admin\AktivitasController;
 use App\Http\Controllers\Frontend\MejaController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\TableController;
@@ -65,8 +68,8 @@ Route::middleware(['auth', 'check.role:superadmin'])->prefix('superadmin')->name
         Route::post('/pengaturan', 'simpanPengaturan')->name('pengaturan.simpan');
     });
 
-// Admin kedai: antrian pesanan
-Route::middleware(['auth', 'check.role:1'])->group(function () {
+// Pesanan & layar dapur: pemilik, kasir, dan dapur
+Route::middleware(['auth', 'check.role:1,kasir,dapur'])->group(function () {
     Route::get('/pesanan', [PesananController::class, 'index']);
     Route::get('/pesanan/pembayaran', [PesananController::class, 'pembayaran']);
     Route::get('/pesanan/antri', [PesananController::class, 'antri']);
@@ -74,7 +77,19 @@ Route::middleware(['auth', 'check.role:1'])->group(function () {
     Route::get('/pesanan/selesai', [PesananController::class, 'selesai']);
     Route::post('/ubah-status/{itemId}', [PesananController::class, 'updateStatus'])->name('ubah-status');
 
-    // Kasir (POS)
+    // Layar dapur (Kitchen Display)
+    Route::prefix('dapur')->name('dapur.')->controller(DapurController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/tiket', 'tiket')->name('tiket');
+        Route::post('/item/{item}', 'majukanItem')->name('item');
+        Route::post('/tiket/{kode}', 'prosesTiket')->name('proses');
+        Route::get('/tiket/{kode}/cetak', 'cetak')->name('cetak');
+        Route::post('/menu/{menu}/tersedia', 'aturMenu')->name('menu');
+    });
+});
+
+// Kasir (POS) & shift: pemilik dan kasir
+Route::middleware(['auth', 'check.role:1,kasir'])->group(function () {
     Route::prefix('kasir')->name('kasir.')->controller(KasirController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/transaksi', 'store')->name('store');
@@ -90,14 +105,13 @@ Route::middleware(['auth', 'check.role:1'])->group(function () {
         Route::get('/notifikasi', 'notifikasi')->name('notifikasi');
     });
 
-    // Layar dapur (Kitchen Display)
-    Route::prefix('dapur')->name('dapur.')->controller(DapurController::class)->group(function () {
+    Route::prefix('shift')->name('shift.')->controller(ShiftController::class)->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::get('/tiket', 'tiket')->name('tiket');
-        Route::post('/item/{item}', 'majukanItem')->name('item');
-        Route::post('/tiket/{kode}', 'prosesTiket')->name('proses');
-        Route::get('/tiket/{kode}/cetak', 'cetak')->name('cetak');
-        Route::post('/menu/{menu}/tersedia', 'aturMenu')->name('menu');
+        Route::post('/buka', 'buka')->name('buka');
+        Route::get('/{shift}', 'show')->name('show');
+        Route::get('/{shift}/cetak', 'cetak')->name('cetak');
+        Route::post('/{shift}/kas', 'kas')->name('kas');
+        Route::post('/{shift}/tutup', 'tutup')->name('tutup');
     });
 });
 
@@ -109,6 +123,10 @@ Route::middleware(['auth', 'check.role:1'])->name('admin.')->prefix('admin')->gr
     Route::get('/tables/{table}/qr', [TableController::class, 'qr'])->name('tables.qr');
     Route::post('/tables/{table}/qr/reset', [TableController::class, 'resetQr'])->name('tables.qr.reset');
     Route::resource('/tables', TableController::class);
+    Route::resource('/karyawan', KaryawanController::class)->only(['index', 'create', 'store', 'edit', 'update']);
+    Route::post('/karyawan/{karyawan}/aktif', [KaryawanController::class, 'aktif'])->name('karyawan.aktif');
+    Route::get('/shift', [ShiftController::class, 'riwayat'])->name('shift.index');
+    Route::get('/aktivitas', [AktivitasController::class, 'index'])->name('aktivitas.index');
     Route::get('/pengaturan', [PengaturanKedaiController::class, 'edit'])->name('pengaturan.edit');
     Route::post('/pengaturan', [PengaturanKedaiController::class, 'update'])->name('pengaturan.update');
     Route::post('/pengaturan/qris', [PengaturanKedaiController::class, 'updateQris'])->name('pengaturan.qris');

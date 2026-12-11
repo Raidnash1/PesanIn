@@ -174,7 +174,14 @@
         </div>
 
         <div class="col-lg-5">
-            @if ($bisaDiubah && $transaksi->total > 0)
+            @if ($bisaDiubah && $transaksi->total > 0 && $wajibShift && ! $shift)
+                <div class="card border-warning">
+                    <div class="card-body text-center">
+                        <p class="mb-2">Buka shift dulu sebelum menerima pembayaran.</p>
+                        <a href="{{ route('shift.index') }}" class="btn btn-warning">Buka Shift</a>
+                    </div>
+                </div>
+            @elseif ($bisaDiubah && $transaksi->total > 0)
                 <div class="card">
                     <div class="card-header pb-0"><h5>Terima Pembayaran</h5></div>
                     <div class="card-body">

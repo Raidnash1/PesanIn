@@ -104,13 +104,13 @@ class Kasir
     /**
      * Catat satu pembayaran. Bisa berkali-kali (split / campur metode) sampai lunas.
      */
-    public function bayar(Transaksi $transaksi, string $metode, int $jumlah, ?int $diterima = null, ?User $kasir = null, ?string $catatan = null): Pembayaran
+    public function bayar(Transaksi $transaksi, string $metode, int $jumlah, ?int $diterima = null, ?User $kasir = null, ?string $catatan = null, ?int $shiftId = null): Pembayaran
     {
         if (! array_key_exists($metode, Transaksi::METODE)) {
             throw ValidationException::withMessages(['metode' => 'Metode pembayaran tidak dikenal.']);
         }
 
-        return DB::transaction(function () use ($transaksi, $metode, $jumlah, $diterima, $kasir, $catatan) {
+        return DB::transaction(function () use ($transaksi, $metode, $jumlah, $diterima, $kasir, $catatan, $shiftId) {
             $transaksi = Transaksi::whereKey($transaksi->id)->lockForUpdate()->first();
             $this->pastikanBisaDiubah($transaksi);
 
@@ -139,6 +139,7 @@ class Kasir
                 'kembalian' => $diterima - $jumlah,
                 'catatan' => $catatan,
                 'kasir_id' => $kasir?->id,
+                'shift_id' => $shiftId,
             ]);
 
             $transaksi->dibayar += $jumlah;

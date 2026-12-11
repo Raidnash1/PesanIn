@@ -34,26 +34,36 @@
                     </a>
                 </li>
                 @else
+                @php $peran = (string) auth()->user()->role; @endphp
+                @if ($peran === '1')
                 <li class="sidebar-list">
                     <a class="sidebar-link sidebar-title link-nav" href="{{ url('admin') }}">
                         <i data-feather="home"></i>
                         <span>Dashboard</span>
                     </a>
                 </li>
+                @endif
 
+                @if (in_array($peran, ['1', 'kasir'], true))
                 <li class="sidebar-list">
                     <a class="sidebar-link sidebar-title link-nav" href="{{ route('kasir.index') }}">
                         <i data-feather="shopping-cart"></i>
                         <span>Kasir (POS)</span>
                     </a>
                 </li>
-
                 <li class="sidebar-list">
                     <a class="sidebar-link sidebar-title link-nav" href="{{ route('kasir.meja') }}">
                         <i data-feather="grid"></i>
                         <span>Denah Meja</span>
                     </a>
                 </li>
+                <li class="sidebar-list">
+                    <a class="sidebar-link sidebar-title link-nav" href="{{ route('shift.index') }}">
+                        <i data-feather="clock"></i>
+                        <span>Shift Saya</span>
+                    </a>
+                </li>
+                @endif
 
                 <li class="sidebar-list">
                     <a class="sidebar-link sidebar-title link-nav" href="{{ route('dapur.index') }}" target="_blank">
@@ -62,13 +72,37 @@
                     </a>
                 </li>
 
+                @if ($peran === '1')
+                <li class="sidebar-main-title">
+                    <div>
+                        <h6>Kelola Kedai</h6>
+                        <p>Laporan, karyawan & pengaturan</p>
+                    </div>
+                </li>
+                <li class="sidebar-list">
+                    <a class="sidebar-link sidebar-title link-nav" href="{{ route('admin.shift.index') }}">
+                        <i data-feather="file-text"></i>
+                        <span>Laporan Shift</span>
+                    </a>
+                </li>
+                <li class="sidebar-list">
+                    <a class="sidebar-link sidebar-title link-nav" href="{{ route('admin.aktivitas.index') }}">
+                        <i data-feather="activity"></i>
+                        <span>Aktivitas Kasir</span>
+                    </a>
+                </li>
+                <li class="sidebar-list">
+                    <a class="sidebar-link sidebar-title link-nav" href="{{ route('admin.karyawan.index') }}">
+                        <i data-feather="user-check"></i>
+                        <span>Karyawan</span>
+                    </a>
+                </li>
                 <li class="sidebar-list">
                     <a class="sidebar-link sidebar-title link-nav" href="{{ route('admin.pengaturan.edit') }}">
                         <i data-feather="settings"></i>
                         <span>Pengaturan Kedai</span>
                     </a>
                 </li>
-
                 <li class="sidebar-list">
                     <a class="sidebar-link sidebar-title link-nav" href="{{ url('/admin/menus') }}">
                         <i data-feather="coffee"></i>
@@ -126,6 +160,7 @@
                         </li>
                     </ul>
                 </li>
+                @endif
 
                 <li class="sidebar-list">
                     <a class="sidebar-link sidebar-title" href="#">

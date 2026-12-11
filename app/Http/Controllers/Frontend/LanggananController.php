@@ -30,6 +30,9 @@ class LanggananController extends Controller
 
     public function store(Request $request)
     {
+        // Hanya pemilik kedai yang berlangganan, bukan akun karyawan.
+        abort_unless(Auth::user()->isPemilik(), 403);
+
         $data = $request->validate([
             'id_paketLangganan' => ['required', 'exists:paket_langganans,id'],
         ]);
