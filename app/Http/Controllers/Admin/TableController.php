@@ -18,7 +18,7 @@ class TableController extends Controller
      */
     public function index()
     {
-        $tables = Table::all();
+        $tables = Table::where('user_id', auth()->id())->get();
         return view('admin.tables.index', compact('tables'));
     }
 
@@ -41,6 +41,7 @@ class TableController extends Controller
     public function store(TableStoreRequest $request)
     {
         Table::create([
+            'user_id' => auth()->id(),
             'name' => $request->name,
             'guest_number' => $request->guest_number,
             'status' => $request->status,
@@ -69,6 +70,7 @@ class TableController extends Controller
      */
     public function edit(Table $table)
     {
+        $this->pastikanPemilik($table);
         return view('admin.tables.edit', compact('table'));
     }
 
@@ -81,6 +83,7 @@ class TableController extends Controller
      */
     public function update(TableStoreRequest $request, Table $table)
     {
+        $this->pastikanPemilik($table);
         $table->update($request->validated());
 
         return to_route('admin.tables.index')->with('success', 'Table updated successfully.');
@@ -94,9 +97,17 @@ class TableController extends Controller
      */
     public function destroy(Table $table)
     {
-        $table->reservations()->delete();
+        $this->pastikanPemilik($table);
         $table->delete();
 
         return to_route('admin.tables.index')->with('danger', 'Table daleted successfully.');
+    }
+
+    /**
+     * Kedai hanya boleh mengubah atau menghapus mejanya sendiri.
+     */
+    private function pastikanPemilik(Table $table): void
+    {
+        abort_unless((int) $table->user_id === (int) auth()->id(), 403);
     }
 }

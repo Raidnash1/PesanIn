@@ -58,7 +58,7 @@ class MenuController extends Controller
             'description' => $request->description,
             'image' => $image,
             'price' => $request->price,
-            'user_id' => $request->user_id,
+            'user_id' => auth()->id(),
         ]);
 
         if ($request->has('categories')) {
@@ -77,6 +77,7 @@ class MenuController extends Controller
      */
     public function edit(Menu $menu)
     {
+        $this->pastikanPemilik($menu);
         $categories = Category::all();
         return view('admin.menus.edit', compact('menu', 'categories'));
     }
@@ -90,6 +91,7 @@ class MenuController extends Controller
      */
     public function update(Request $request, Menu $menu)
     {
+        $this->pastikanPemilik($menu);
         $request->validate([
             'name' => 'required',
             'description' => 'required',
@@ -106,7 +108,7 @@ class MenuController extends Controller
             'description' => $request->description,
             'image' => $image,
             'price' => $request->price,
-            'user_id' => $request->user_id,
+            'user_id' => auth()->id(),
         ]);
 
         if ($request->has('categories')) {
@@ -123,9 +125,18 @@ class MenuController extends Controller
      */
     public function destroy(Menu $menu)
     {
+        $this->pastikanPemilik($menu);
         Storage::delete($menu->image);
         $menu->categories()->detach();
         $menu->delete();
         return to_route('admin.menus.index')->with('danger', 'Menu deleted successfully.');
+    }
+
+    /**
+     * Kedai hanya boleh mengubah atau menghapus menunya sendiri.
+     */
+    private function pastikanPemilik(Menu $menu): void
+    {
+        abort_unless((int) $menu->user_id === (int) auth()->id(), 403);
     }
 }

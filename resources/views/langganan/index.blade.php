@@ -9,17 +9,10 @@
                         <div class="card-body">
                             <h5 class="card-title">{{ $paket->nama_paket }}</h5>
                             <p class="card-text">{{ $paket->description }}</p>
-                            <p class="card-text">{{ $paket->price }}</p>
+                            <p class="card-text">Rp{{ number_format($paket->price, 0, ',', '.') }}</p>
                             <form action="{{ route('cart.berlangganan') }}" method="POST">
                                 @csrf
                                 <input type="hidden" name="id_paketLangganan" value="{{ $paket->id }}">
-                                <input type="hidden" name="nama_paket" value="{{ $paket->nama_paket }}">
-                                <input type="hidden" name="price" value="{{ $paket->price }}">
-                                <input type="hidden" name="user_id" value="{{ $user['id'] }}">
-                                <input type="hidden" name="nama_user" value="{{ $user['nama_user'] }}">
-                                <input type="hidden" name="email" value="{{ $user['email'] }}">
-                                <input type="hidden" name="password" value="{{ $user['password'] }}"> 
-                                <input type="hidden" name="role" value="{{ $user['role'] }}">
                                 @if($paket->id == 1)
                                 <button type="submit" class="btn btn-primary">Berlangganan</button>
                                 @else

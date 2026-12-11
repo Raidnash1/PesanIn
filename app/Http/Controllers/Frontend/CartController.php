@@ -3,269 +3,193 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Hash;
-
-use App\Providers\RouteServiceProvider;
-use App\Models\User;
 use App\Models\Cart;
-use App\Models\Order;
-use App\Models\Pelanggan;
-use App\Models\Langganan; 
-use Carbon\Carbon;
+use App\Models\Langganan;
+use App\Models\Menu;
+use App\Models\PaketLangganan;
+use App\Models\Table;
+use App\Models\User;
+use App\Services\Kasir;
+use App\Services\Midtrans;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 
 class CartController extends Controller
 {
     public function index()
     {
-        $carts = Cart::with(['Menu', 'Pelanggan'])->where('id_pelanggan', Auth::guard('pelanggan')->id())
-            ->get();
-        $subtotal = 0;
-        foreach ($carts as $cart) {
-            $subtotal += $cart->price * $cart->quantity;
-        }
-        $totalHarga = $carts->sum(function ($cart) {
-            return $cart->menu->price * $cart->quantity;
-        });
-        
+        $carts = Cart::with('menu')->where('id_pelanggan', $this->pelangganId())->get();
+        $totalHarga = $carts->sum(fn ($cart) => $cart->menu->price * $cart->quantity);
+        $meja = Table::where('user_id', Auth::guard('pelanggan')->user()->user_id)->orderBy('name')->get();
+
         return view('user.cart.index', [
             'carts' => $carts,
-            'subtotal' => $subtotal,
+            'subtotal' => $totalHarga,
             'totalHarga' => $totalHarga,
+            'meja' => $meja,
         ]);
     }
-    
+
     public function addToCart(Request $request)
     {
-        if (Auth::guard('pelanggan')->check()) {
-            $itemExist = DB::table('carts')
-                ->where('id_pelanggan', Auth::guard('pelanggan')->id())
-                ->where('id_menu', $request->id_menu)
-                ->get();
+        $data = $request->validate([
+            'id_menu' => ['required', 'exists:menus,id'],
+            'quantity' => ['nullable', 'integer', 'min:1', 'max:99'],
+        ]);
 
-            if (sizeof($itemExist)) {
-                $count = $itemExist[0]->quantity + (int)$request->quantity;
-                DB::table('carts')->where('id', $itemExist[0]->id)->update([
-                    'quantity' => $count,
-                ]);
-                return redirect("cart/$request->id_menu");
-            }
-
-            DB::table('carts')->insert([
-                'id_pelanggan' => Auth::guard('pelanggan')->id(),
-                'id_menu' => $request->id_menu,
-                'quantity' => $request->quantity,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            return redirect()->back();
-            // return redirect("cart/$request->id_menu");
-        } else {
-            // Pengguna belum login, arahkan ke halaman login
-            return redirect()->route('login')->with('error', 'Anda harus login untuk menambahkan ke keranjang.');
+        // Pelanggan terdaftar di satu kedai, jadi hanya boleh memesan menu kedai itu
+        // (pembayarannya masuk ke QRIS / kasir kedai tersebut).
+        $menu = Menu::findOrFail($data['id_menu']);
+        if ((int) $menu->user_id !== (int) Auth::guard('pelanggan')->user()->user_id) {
+            return redirect()->back()->with('error', 'Menu ini bukan dari kedai Anda.');
         }
+
+        $cart = Cart::firstOrNew([
+            'id_pelanggan' => $this->pelangganId(),
+            'id_menu' => $data['id_menu'],
+        ]);
+        $cart->quantity = (int) $cart->quantity + (int) ($data['quantity'] ?? 1);
+        $cart->save();
+
+        return redirect()->back()->with('success', 'Menu ditambahkan ke keranjang.');
     }
 
     public function updateCart(Request $request)
     {
-        $menu = DB::table('carts')
-            ->where('id_user', Auth::user()->id)
-            ->where('id_menu', $request->id_menu)
-            ->get();
-        $count = (int)$request->quantity;
-        if (!isset($request->minus) && !isset($request->plus)) {
-            $count += 1;
-        }
-        if (sizeof($menu)) {
-            DB::table('carts')->where('id', $menu[0]->id)->update([
-                'quantity' => $count,
-            ]);
-            return redirect("/cart");
-        }
-        return redirect("/cart");
+        $data = $request->validate([
+            'id_menu' => ['required', 'integer'],
+            'aksi' => ['required', 'in:tambah,kurang'],
+        ]);
+
+        $cart = Cart::where('id_pelanggan', $this->pelangganId())
+            ->where('id_menu', $data['id_menu'])
+            ->firstOrFail();
+
+        $cart->quantity += $data['aksi'] === 'tambah' ? 1 : -1;
+        $cart->quantity > 0 ? $cart->save() : $cart->delete();
+
+        return redirect()->route('cart', $this->pelangganId());
     }
 
-    public function checkout()
+    public function removeItem(Request $request)
     {
-        \Midtrans\Config::$serverKey = config('midtrans.server_key');
-        $carts = Cart::with(['Menu', 'Pelanggan'])->where('id_pelanggan', Auth::guard('pelanggan')->id())
-            ->get();
+        $request->validate(['id_menu' => ['required', 'integer']]);
 
-        $pelanggan = Pelanggan::find(Auth::guard('pelanggan')->id());
-        $totalHarga = $carts->sum(function ($cart) {
-            return $cart->menu->price * $cart->quantity;
+        Cart::where('id_pelanggan', $this->pelangganId())
+            ->where('id_menu', $request->input('id_menu'))
+            ->delete();
+
+        return redirect()->route('cart', $this->pelangganId());
+    }
+
+    public function clearCart()
+    {
+        Cart::where('id_pelanggan', $this->pelangganId())->delete();
+
+        return redirect()->route('cart', $this->pelangganId());
+    }
+
+    /**
+     * Pesanan mandiri pelanggan: dibuat sebagai tagihan di kasir kedai,
+     * dan baru dikirim ke dapur setelah kasir mencatat pembayarannya.
+     */
+    public function checkout(Request $request, Kasir $kasir)
+    {
+        $data = $request->validate([
+            'jenis' => ['required', Rule::in(['dine_in', 'take_away'])],
+            'table_id' => ['nullable', 'integer'],
+            'catatan' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $pelanggan = Auth::guard('pelanggan')->user();
+        $carts = Cart::where('id_pelanggan', $pelanggan->id)->get();
+
+        if ($carts->isEmpty()) {
+            return redirect()->route('cart', $pelanggan->id)->with('error', 'Keranjang Anda masih kosong.');
+        }
+
+        $items = $carts->map(fn ($cart) => ['menu_id' => $cart->id_menu, 'qty' => $cart->quantity])->all();
+
+        $transaksi = DB::transaction(function () use ($kasir, $pelanggan, $data, $items, $carts) {
+            $transaksi = $kasir->buatTransaksi(User::findOrFail($pelanggan->user_id), $data, $items, 'pelanggan', null, $pelanggan);
+            Cart::whereIn('id', $carts->pluck('id'))->delete();
+
+            return $transaksi;
         });
-        
-        foreach ($carts as $menu) {
-            $order = Order::create([
-                'id_menu' => $menu->id_menu,
-                'id_pelanggan' => $menu->id_pelanggan,
-                'quantity' => $menu->quantity,
-                'total_harga' => $totalHarga,
-                'status' => '1',
-                'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
-            ]);
-            
-            // Simpan ID order ke dalam array
-            $orderIds[] = $order->id;
 
-            DB::table('carts')->where('id', $menu->id)->delete();
-
-            // Set your Merchant Server Key
-            \Midtrans\Config::$serverKey = config('midtrans.server_key');
-            // Set to Development/Sandbox Environment (default). Set to true for Production Environment (accept real transaction).
-            \Midtrans\Config::$isProduction = false;
-            // Set sanitization on (default)
-            \Midtrans\Config::$isSanitized = true;
-            // Set 3DS transaction for credit card to true
-            \Midtrans\Config::$is3ds = true;
-
-            // Gunakan ID order terakhir dalam array sebagai referensi
-            $latestOrderId = end($orderIds);
-
-            $params = array(
-                'transaction_details' => array(
-                    'order_id' => $latestOrderId,
-                    'gross_amount' => $totalHarga,
-                ),
-                'customer_details' => array(
-                    'first_name' => $pelanggan->nama,
-                    'email' => $pelanggan->email,
-                ),
-            );
-            // dd($params);
-            $snapToken = \Midtrans\Snap::getSnapToken($params);
-            return view('user.orders.index', compact('snapToken', 'params', 'carts'));
-        }
+        return redirect()->route('pembayaran', $transaksi->kode);
     }
-    
-    public function callback(Request $request){
-        $serverKey = config('midtrans.server_key');
-        $hashed = hash("sha512", $request->order_id.$request->status_code.$request->gross_amount.$serverKey);
-        if($hashed == $request->signature_key){
-            if($request->transaction_status == 'capture' ){
-                $order = Order::find($request->order_id);
-                        $order->update(['status' => '2']);
-                }
-            }
-        
-    }
-    public function berlangganan(Request $request)
+
+    public function berlangganan(Request $request, Midtrans $midtrans)
     {
-        \Midtrans\Config::$serverKey = config('midtrans.server_key2');
-            
-            // $user = User::find(Auth::guard('user')->id());
-
-            $user = [
-                'id_paketLangganan' => $request->id_paketLangganan,
-                'nama_paket' => $request->nama_paket,
-                'price' => $request->price,
-                'nama_user' => $request->nama_user,
-                'email' => $request->email,
-                'password' => $request->password,
-                'email_verified_at' => now(),
-                'remember_token' => Str::random(10),
-                'role' => $request->role
-            ];
-            $langganan = Langganan::create([
-                'user_id' => $request->user_id,
-                    'paket_langganan_id' => $request->id_paketLangganan,
-                    'status' => '1',
-                    'start_date' => Carbon::now()->format('Y-m-d H:i:s'),
-                    'end_date' => Carbon::now()->format('Y-m-d H:i:s'),
-                    'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                    'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
-            ]);
-                // DB::table('langganans')->insert([
-                //     'id_user' => $request->id_user,
-                //     'id_paketlangganan' => $request->id_paketLangganan,
-                //     'price' => $request->harga,
-                //     'status' => '1',
-                //     'start_date' => Carbon::now()->format('Y-m-d H:i:s'),
-                //     'end_date' => Carbon::now()->format('Y-m-d H:i:s'),
-                //     'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                //     'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                // ]);
-                
-                // Simpan ID order ke dalam array
-                $langgananIds[] = $langganan->id;
-    
-                // Membaca tabel "langganan" dan mendapatkan ID terbesar
-                $maxId = Langganan::max('id');
-                // Menginkremen ID terbesar untuk membuat ID baru
-                $newId = $maxId + 1;
-    
-                // Set your Merchant Server Key
-                \Midtrans\Config::$serverKey = config('midtrans.server_key2');
-                // Set to Development/Sandbox Environment (default). Set to true for Production Environment (accept real transaction).
-                \Midtrans\Config::$isProduction = false;
-                // Set sanitization on (default)
-                \Midtrans\Config::$isSanitized = true;
-                // Set 3DS transaction for credit card to true
-                \Midtrans\Config::$is3ds = true;
-    
-                // Gunakan ID order terakhir dalam array sebagai referensi
-                $latestLanggananId = $langganan->id;
-    
-                $params = array(
-                    'transaction_details' => array(
-                        'order_id' => $latestLanggananId,
-                        'gross_amount' => $request->price,
-                    ),
-                    'customer_details' => array(
-                        'first_name' => $user['nama_user'],
-                        'email' => $user['email'],
-                    ),
-                );
-                // dd($params);
-                $snapToken = \Midtrans\Snap::getSnapToken($params);
-                return view('langganan.paymentLangganan', compact('snapToken', 'params', 'user') );
-    }
-
-    public function berlanggananSucces(Request $request){
-        $user = User::create([
-            'nama_user' => $request->nama_user,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'email_verified_at' => now(),
-            'remember_token' => Str::random(10),
-            'role' => $request->role
+        $data = $request->validate([
+            'id_paketLangganan' => ['required', 'exists:paket_langganans,id'],
         ]);
-        // return redirect('/login');
-        event(new Registered($user));
 
-        Auth::login($user);
-        // Mengambil data user dari tabel user setelah dibuat
-        $user = User::find($user->id);
-        
-        DB::table('langganans')->insert([
-            'id_user' => $user->id_user,
-            'id_paketlangganan' => $request->id_paketLangganan,
-            'price' => $request->price,
+        $user = Auth::guard('web')->user();
+        // Harga selalu diambil dari database, bukan dari form.
+        $paket = PaketLangganan::findOrFail($data['id_paketLangganan']);
+
+        $langganan = Langganan::create([
+            'user_id' => $user->id,
+            'paket_langganan_id' => $paket->id,
             'status' => '1',
-            'start_date' => Carbon::now()->format('Y-m-d H:i:s'),
-            'end_date' => Carbon::now()->format('Y-m-d H:i:s'),
-            'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-            'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
         ]);
 
-        return redirect("/login");
+        try {
+            $snapToken = $midtrans->snapToken([
+                'transaction_details' => [
+                    'order_id' => 'LGN-' . $langganan->id . '-' . now()->format('YmdHis'),
+                    'gross_amount' => (int) $paket->price,
+                ],
+                'customer_details' => [
+                    'first_name' => $user->nama_user,
+                    'email' => $user->email,
+                ],
+            ], config('midtrans.server_key2'));
+        } catch (\Exception $e) {
+            Log::error('Gagal membuat transaksi langganan Midtrans', ['langganan' => $langganan->id, 'error' => $e->getMessage()]);
+            $langganan->delete();
+
+            return redirect()->route('langganan.index')
+                ->with('error', 'Pembayaran sedang tidak bisa diproses. Silakan coba lagi.');
+        }
+
+        return view('langganan.paymentLangganan', compact('snapToken', 'user', 'paket', 'langganan'));
     }
-    public function callback2(Request $request){
-        $serverKey = config('midtrans.server_key2');
-        $hashed = hash("sha512", $request->order_id.$request->status_code.$request->gross_amount.$serverKey);
-        if($hashed == $request->signature_key){
-            if($request->transaction_status == 'capture' ){
-                $langganan = Langganan::find($request->order_id);
-                        $langganan->update(['status' => '2']);
-                }
+
+    /**
+     * Notifikasi pembayaran langganan dari Midtrans (routes/api.php).
+     */
+    public function callback2(Request $request, Midtrans $midtrans)
+    {
+        if (! $midtrans->signatureValid($request, config('midtrans.server_key2'))) {
+            return response()->json(['message' => 'Signature tidak valid'], 403);
+        }
+
+        // Format order_id: "LGN-{id}-{waktu}" (transaksi lama memakai id saja).
+        $cocok = preg_match('/^(?:LGN-)?(\d+)(?:-\d+)?$/', (string) $request->input('order_id'), $m);
+
+        if ($cocok && $midtrans->isPaid($request)) {
+            $langganan = Langganan::find($m[1]);
+
+            if ($langganan && (string) $langganan->status === '1') {
+                $langganan->update([
+                    'status' => '2',
+                    'start_date' => now(),
+                    'end_date' => now()->addMonth(),
+                ]);
             }
-        
+        }
+
+        return response()->json(['message' => 'OK']);
+    }
+
+    private function pelangganId()
+    {
+        return Auth::guard('pelanggan')->id();
     }
 }

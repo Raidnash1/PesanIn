@@ -34,6 +34,7 @@
 @stack('carousel-scripts')
 @stack('ckeditor-scripts')
 @stack('journal-scripts')
+@stack('scripts')
 <!-- Plugins JS Ends-->
 <!-- Theme js-->
 <script src="{{url("cuba/assets/js/script.js")}}"></script>

@@ -27,6 +27,20 @@
                 </li>
 
                 <li class="sidebar-list">
+                    <a class="sidebar-link sidebar-title link-nav" href="{{ route('kasir.index') }}">
+                        <i data-feather="shopping-cart"></i>
+                        <span>Kasir (POS)</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-list">
+                    <a class="sidebar-link sidebar-title link-nav" href="{{ route('admin.pengaturan.edit') }}">
+                        <i data-feather="settings"></i>
+                        <span>Pengaturan Kedai</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-list">
                     <a class="sidebar-link sidebar-title link-nav" href="{{ url('/admin/menus') }}">
                         <i data-feather="coffee"></i>
                         <span>Menu</span>
@@ -92,12 +106,12 @@
                     <ul class="sidebar-submenu">
                         <li>
                             <a href="/pesanan">
-                                Tambah Transaksi
+                                Semua Pesanan
                             </a>
                         </li>
                         <li>
                             <a href="/pesanan/pembayaran">
-                                Menunggu Pembayaran
+                                Belum Dibayar
                             </a>
                         </li>
                         <li>

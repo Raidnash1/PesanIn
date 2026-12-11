@@ -19,6 +19,6 @@ class Langganan extends Model
 
     public function paket_langganan()
     {
-        return $this->belongsTo(PaketLangganan::class, 'paketLangganan_id');
+        return $this->belongsTo(PaketLangganan::class, 'paket_langganan_id');
     }
 };

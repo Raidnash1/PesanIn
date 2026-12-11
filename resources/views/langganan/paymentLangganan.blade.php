@@ -6,9 +6,6 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <!-- @TODO: replace SET_YOUR_CLIENT_KEY_HERE with your client key -->
-        <script type="text/javascript" src="https://app.stg.midtrans.com/snap/snap.js"
-            data-client-key="{{ config('midtrans.client_key') }}"></script>
     
         <title>PesanIn</title>
     
@@ -120,19 +117,12 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <td>{{ $user['nama_user'] }}</td>
-                                        <td>{{ $user['nama_paket'] }}</td>
-                                        <td>{{ $user['price'] }}</td>
-                                        <td>{{ $user['email_verified_at'] }}</td>
-                                        {{-- <form id="myForm" action="{{ route('carts.berlangganan.succes') }}" method="POST">
-                                            @csrf
-                                            <input type="hidden" name="id_paketLangganan" value="{{ $user['id_paketLangganan'] }}">
-                                            <input type="hidden" name="price" value="{{ $user['price'] }}">
-                                            <input type="hidden" name="nama_user" value="{{ $user['nama_user'] }}">
-                                            <input type="hidden" name="email" value="{{ $user['email'] }}">
-                                            <input type="hidden" name="password" value="{{ $user['password'] }}">
-                                            <input type="hidden" name="role" value="{{ $user['role'] }}">
-                                        </form> --}}
+                                        <tr>
+                                            <td>{{ $user->nama_user }}</td>
+                                            <td>{{ $paket->nama_paket }}</td>
+                                            <td>Rp{{ number_format($paket->price, 0, ',', '.') }}</td>
+                                            <td>{{ $langganan->created_at->format('d-m-Y H:i') }}</td>
+                                        </tr>
                                     </tbody>
                                     </table>
                         </div>

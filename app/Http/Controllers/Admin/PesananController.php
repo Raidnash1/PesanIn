@@ -3,110 +3,85 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Order;
-use App\Models\Menu;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use App\Models\Transaksi;
+use App\Models\TransaksiItem;
+use Illuminate\Support\Facades\Auth;
 
 class PesananController extends Controller
 {
     public function index()
     {
-        // Ambil data pesanan dari database
-        $orders['orders'] = Order::all();
-        // Tampilkan view index_order dengan data pesanan
-        return view('admin.pesanan.index', $orders);
+        return $this->tampilkan();
     }
+
     public function pembayaran()
     {
-        // Ambil data pesanan dari database
-        // Ambil data pesanan dari database dengan status = 1
-    $orders['orders'] = Order::where('status', 1)->get();
-        // Tampilkan view index_order dengan data pesanan
-        return view('admin.pesanan.index', $orders);
+        return $this->tampilkan('menunggu');
     }
-    public function dimasak()
-    {
-        // Ambil data pesanan dari database
-        // Ambil data pesanan dari database dengan status = 1
-    $orders['orders'] = Order::where('status', 3)->get();
-        // Tampilkan view index_order dengan data pesanan
-        return view('admin.pesanan.index', $orders);
-    }
+
     public function antri()
     {
-        // Ambil data pesanan dari database
-        $orders['orders'] = Order::where('status', 2)->get();
-        // Tampilkan view index_order dengan data pesanan
-        return view('admin.pesanan.index', $orders);
+        return $this->tampilkan('antri');
     }
+
+    public function dimasak()
+    {
+        return $this->tampilkan('dimasak');
+    }
+
     public function selesai()
     {
-        // Ambil data pesanan dari database
-        $orders['orders'] = Order::where('status', 4)->get();
-        // Tampilkan view index_order dengan data pesanan
-        return view('admin.pesanan.index', $orders);
+        return $this->tampilkan('selesai');
     }
-    public function updateStatus($orderId)
-    {
-        // Temukan pesanan berdasarkan ID
-        $order = Order::find($orderId);
 
-        // Periksa apakah pesanan ditemukan
-        if (!$order) {
-            // Tambahkan logika atau respons sesuai kebutuhan Anda
-            return redirect()->back()->with('error', 'Pesanan tidak ditemukan');
+    /**
+     * Majukan status dapur satu item: Antri -> Dimasak -> Selesai.
+     */
+    public function updateStatus($itemId)
+    {
+        $item = $this->itemKedai()->find($itemId);
+
+        if (! $item) {
+            return redirect()->back()->with('danger', 'Pesanan tidak ditemukan');
         }
 
-        // Ambil status saat ini dan tambahkan 1
-        $newStatus = $order->status + 1;
+        if ($item->status === 'menunggu') {
+            return redirect()->back()->with('warning', 'Pesanan ini belum dibayar. Proses pembayarannya dulu di kasir.');
+        }
 
-        // Update status pesanan
-        $order->update(['status' => $newStatus]);
+        $berikutnya = TransaksiItem::ALUR_DAPUR[$item->status] ?? null;
 
-        // Tambahkan logika atau respons sesuai kebutuhan Anda
+        if (! $berikutnya) {
+            return redirect()->back()->with('warning', 'Pesanan sudah selesai');
+        }
+
+        $item->update(['status' => $berikutnya]);
+
         return redirect()->back()->with('success', 'Status pesanan diperbarui');
     }
-    public function dataAntrian()
+
+    /**
+     * Item pesanan milik kedai yang sedang login.
+     */
+    private function itemKedai()
     {
-        echo json_encode(Order::where('status', '!=', 2)->get());
+        return TransaksiItem::with('transaksi.meja', 'transaksi.pelanggan')
+            ->whereHas('transaksi', fn ($query) => $query->where('user_id', Auth::id()));
     }
 
-    public function dataAntrianSelesai()
+    private function tampilkan(?string $status = null)
     {
-        date_default_timezone_set("Asia/Jakarta");
-        $tanggal = date('Y-m-d', strtotime('today')) . " 00:00:00";
-        echo json_encode(Order::where(["status" => 2, "tanggal >=" =>  $tanggal])->get());
-    }
+        $items = $this->itemKedai()
+            ->where('status', '!=', 'batal')
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->orderBy('id')
+            ->get();
 
-    public function proses(Request $request)
-    {
-        $id = $request->input("idTransaksi");
-        $status = $request->input("statusTransaksi");
-        $data = ["status" => $status + 1];
-        if ($status == 0) {
-            $data["idUser"] = session()->get('id');
-            date_default_timezone_set("Asia/Jakarta");
-            $data["tanggal"] = date('Y-m-d h:m:s', strtotime('today'));
-        }
+        // Tagihan yang belum lunas, diproses lewat halaman kasir.
+        $menungguBayar = in_array($status, [null, 'menunggu'], true)
+            ? Transaksi::milikKedai(Auth::id())->with('meja', 'pelanggan', 'items')->where('status', 'aktif')->orderBy('id')->get()
+            : collect();
 
-        Order::where('id', $id)->update($data);
-
-        echo json_encode("");
-    }
-
-    public function rincianPesanan(Request $request)
-    {
-        $idAntrian = $request->input("idAntrian");
-
-        $pesanan = Order::where("id", $idAntrian)->get();
-
-        foreach ($pesanan as $key => $item) {
-            $menu = Menu::where("id", $item["idMenu"])->first();
-            $pesanan[$key]["nama"] = $menu["nama"];
-            $pesanan[$key]["harga"] = $menu["harga"];
-        }
-
-        echo json_encode($pesanan);
+        return view('admin.pesanan.index', compact('items', 'menungguBayar'));
     }
 }

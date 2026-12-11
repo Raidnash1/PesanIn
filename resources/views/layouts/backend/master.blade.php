@@ -19,6 +19,7 @@
             <!-- page sidebar end-->
             <div class="page-body">
                 <!-- container-fluid start-->
+                @include('partials.flash')
                 @yield('content')
                 <!-- container-fluid end-->
             </div>
