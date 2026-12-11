@@ -52,5 +52,6 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'qr_order_aktif' => 'boolean',
     ];
 }

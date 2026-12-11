@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class TransaksiItem extends Model
 {
     public const STATUS = [
-        'menunggu' => 'Menunggu Pembayaran',
+        'menunggu' => 'Menunggu Kasir',
         'antri' => 'Antri',
         'dimasak' => 'Dimasak',
         'selesai' => 'Selesai',
@@ -20,6 +20,7 @@ class TransaksiItem extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
+        'ke_dapur_at' => 'datetime',
         'harga' => 'integer',
         'qty' => 'integer',
     ];

@@ -12,6 +12,7 @@
     .pos-keranjang .catatan { font-size: 12px; padding: 2px 6px; }
     .pos-qty button { width: 28px; padding: 0; }
     .kategori-btn.active { color: #fff; }
+    .pos-menu.habis { opacity: .45; cursor: not-allowed; }
 </style>
 
 <div class="container-fluid pt-3">
@@ -50,14 +51,15 @@
                     <div class="row g-2">
                         @forelse ($menus as $menu)
                             <div class="col-6 col-md-4 col-xl-3 pos-col mb-2">
-                                <div class="card pos-menu h-100 mb-0" role="button" tabindex="0"
+                                <div class="card pos-menu h-100 mb-0 {{ $menu->tersedia ? '' : 'habis' }}" role="button" tabindex="0"
+                                    @unless ($menu->tersedia) data-habis="1" title="Habis" @endunless
                                     data-id="{{ $menu->id }}"
                                     data-nama="{{ $menu->name }}"
                                     data-harga="{{ (int) $menu->price }}"
                                     data-kategori="{{ $menu->categories->pluck('id')->join(',') }}">
                                     <img src="{{ url($menu->image) }}" class="card-img-top" alt="" loading="lazy" onerror="this.style.display='none'">
                                     <div class="p-2">
-                                        <div class="nama">{{ $menu->name }}</div>
+                                        <div class="nama">{{ $menu->name }}@unless ($menu->tersedia) <span class="badge bg-danger">Habis</span>@endunless</div>
                                         <div class="text-primary">Rp{{ number_format($menu->price, 0, ',', '.') }}</div>
                                     </div>
                                 </div>
@@ -92,7 +94,7 @@
                                 <select name="table_id" class="form-select form-control form-control-sm">
                                     <option value="">— Tanpa meja —</option>
                                     @foreach ($meja as $m)
-                                        <option value="{{ $m->id }}" @selected(old('table_id') == $m->id)>
+                                        <option value="{{ $m->id }}" @selected(old('table_id', $mejaDipilih) == $m->id)>
                                             Meja {{ $m->name }} ({{ $m->guest_number }} orang){{ in_array($m->id, $mejaTerisi) ? ' — terisi' : '' }}
                                         </option>
                                     @endforeach
@@ -146,9 +148,34 @@
                 </div>
             </form>
 
+            {{-- Pesanan mandiri (QR meja / aplikasi) yang menunggu kasir --}}
+            @php $pesananBaru = $tagihanTerbuka->where('menunggu_count', '>', 0); @endphp
+            @if ($pesananBaru->isNotEmpty())
+                <div class="card border-warning">
+                    <div class="card-header pb-0"><h5>Pesanan Baru ({{ $pesananBaru->count() }})</h5></div>
+                    <div class="card-body">
+                        @foreach ($pesananBaru as $t)
+                            <div class="d-flex justify-content-between align-items-center border-bottom py-2 gap-2">
+                                <a href="{{ route('kasir.show', $t->kode) }}" class="text-decoration-none text-dark">
+                                    <strong>{{ $t->meja ? 'Meja ' . $t->meja->name : $t->kode }}</strong> · {{ $t->nama_tampil }}<br>
+                                    <small class="text-muted">{{ $t->kode }} · {{ $t->menunggu_count }} item menunggu</small>
+                                </a>
+                                <form action="{{ route('kasir.terima', $t->kode) }}" method="POST" class="m-0">
+                                    @csrf
+                                    <button class="btn btn-warning btn-sm text-nowrap">Terima</button>
+                                </form>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             {{-- Tagihan terbuka --}}
             <div class="card">
-                <div class="card-header pb-0"><h5>Tagihan Terbuka ({{ $tagihanTerbuka->count() }})</h5></div>
+                <div class="card-header pb-0 d-flex justify-content-between">
+                    <h5>Tagihan Terbuka ({{ $tagihanTerbuka->count() }})</h5>
+                    <a href="{{ route('kasir.meja') }}" class="small">Denah meja ›</a>
+                </div>
                 <div class="card-body">
                     @forelse ($tagihanTerbuka as $t)
                         <a href="{{ route('kasir.show', $t->kode) }}" class="d-flex justify-content-between border-bottom py-2 text-decoration-none text-dark">
@@ -171,6 +198,7 @@
         </div>
     </div>
 </div>
+@include('admin.kasir._notifikasi', ['awal' => $tagihanTerbuka->where('menunggu_count', '>', 0)->count()])
 @endsection
 
 @push('scripts')
@@ -192,6 +220,7 @@
     const tampil = (el) => el.closest('.pos-col').style.display !== 'none';
 
     function tambah(el) {
+        if (el.dataset.habis) return;
         const id = el.dataset.id;
         const item = keranjang.get(id);
         if (item) {
@@ -301,7 +330,7 @@
     cari.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter') return;
         e.preventDefault();
-        const pertama = kartu.find(tampil);
+        const pertama = kartu.find((k) => tampil(k) && !k.dataset.habis);
         if (pertama) {
             tambah(pertama);
             cari.value = '';

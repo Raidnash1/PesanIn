@@ -26,17 +26,33 @@
             @if ($transaksi->meja)<span class="badge bg-light text-dark">Meja {{ $transaksi->meja->name }}</span>@endif
             <span class="badge bg-light text-dark">{{ $transaksi->nama_tampil }}</span>
             @if ($transaksi->sumber === 'pelanggan')<span class="badge bg-light text-dark">Pesan mandiri</span>@endif
+            @if ($transaksi->sumber === 'qr')<span class="badge bg-light text-dark">Pesan lewat QR meja</span>@endif
         </div>
         <div class="mt-2 mt-md-0">
             <a href="{{ route('kasir.index') }}" class="btn btn-light">Kembali ke Kasir</a>
             @if ($bisaDiubah)
                 <a href="{{ route('kasir.index', ['tambah' => $transaksi->kode]) }}" class="btn btn-outline-primary">Tambah Item</a>
             @endif
+            <a href="{{ route('dapur.cetak', [$transaksi->kode, 'cetak' => 1]) }}" target="_blank" class="btn btn-outline-dark">Tiket Dapur</a>
             <a href="{{ route('kasir.struk', [$transaksi->kode, 'cetak' => 1]) }}" target="_blank" class="btn btn-outline-dark">
                 {{ $transaksi->status_bayar === 'lunas' ? 'Cetak Struk' : 'Cetak Bill' }}
             </a>
         </div>
     </div>
+
+    @php $jumlahMenunggu = $transaksi->items->where('status', 'menunggu')->count(); @endphp
+    @if ($bisaDiubah && $jumlahMenunggu > 0)
+        <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>
+                <strong>{{ $jumlahMenunggu }} item belum dikirim ke dapur.</strong>
+                Terima sekarang (bayar belakangan), atau terima pembayaran dulu: item otomatis masuk dapur saat lunas.
+            </span>
+            <form action="{{ route('kasir.terima', $transaksi->kode) }}" method="POST" class="m-0">
+                @csrf
+                <button class="btn btn-dark btn-sm">Terima &amp; kirim ke dapur</button>
+            </form>
+        </div>
+    @endif
 
     <div class="row">
         <div class="col-lg-7">

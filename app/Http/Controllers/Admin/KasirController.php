@@ -29,6 +29,7 @@ class KasirController extends Controller
 
         $tagihanTerbuka = Transaksi::milikKedai($kedai->id)
             ->with('meja')
+            ->withCount(['items as menunggu_count' => fn ($q) => $q->where('status', 'menunggu')])
             ->where('status', 'aktif')
             ->latest()
             ->get();
@@ -40,7 +41,60 @@ class KasirController extends Controller
             ? $this->transaksiKedai($request->query('tambah'))
             : null;
 
-        return view('admin.kasir.index', compact('kedai', 'menus', 'kategori', 'tagihanTerbuka', 'meja', 'mejaTerisi', 'tambahKe'));
+        $mejaDipilih = (int) $request->query('meja') ?: null;
+
+        return view('admin.kasir.index', compact('kedai', 'menus', 'kategori', 'tagihanTerbuka', 'meja', 'mejaTerisi', 'tambahKe', 'mejaDipilih'));
+    }
+
+    /**
+     * Denah meja: kosong / terisi / ada pesanan baru dari QR.
+     */
+    public function meja()
+    {
+        $tagihan = Transaksi::milikKedai(Auth::id())
+            ->with('items')
+            ->where('status', 'aktif')
+            ->whereNotNull('table_id')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('table_id');
+
+        $meja = Table::where('user_id', Auth::id())->orderBy('name')->get();
+
+        return view('admin.kasir.meja', compact('meja', 'tagihan'));
+    }
+
+    /**
+     * Jumlah tagihan yang punya pesanan menunggu kasir, untuk notifikasi di layar kasir.
+     */
+    public function notifikasi()
+    {
+        $menunggu = Transaksi::milikKedai(Auth::id())
+            ->where('status', 'aktif')
+            ->whereHas('items', fn ($q) => $q->where('status', 'menunggu'))
+            ->with('meja')
+            ->orderBy('id')
+            ->get();
+
+        return response()->json([
+            'jumlah' => $menunggu->count(),
+            'tagihan' => $menunggu->map(fn (Transaksi $t) => [
+                'kode' => $t->kode,
+                'meja' => optional($t->meja)->name,
+                'nama' => $t->nama_tampil,
+                'url' => route('kasir.show', $t->kode),
+            ]),
+        ]);
+    }
+
+    /**
+     * Terima pesanan mandiri (QR meja / aplikasi) dan kirim ke dapur; dibayar belakangan.
+     */
+    public function terima(string $kode)
+    {
+        $jumlah = $this->kasir->terimaPesanan($this->transaksiKedai($kode));
+
+        return redirect()->back()->with('success', "{$jumlah} item dari {$kode} dikirim ke dapur.");
     }
 
     public function store(Request $request)

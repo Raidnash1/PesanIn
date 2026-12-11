@@ -6,6 +6,8 @@ use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\PesananController;
 use App\Http\Controllers\Admin\PengaturanKedaiController;
 use App\Http\Controllers\Admin\KasirController;
+use App\Http\Controllers\Admin\DapurController;
+use App\Http\Controllers\Frontend\MejaController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\TableController;
 use App\Http\Controllers\TransactionController;
@@ -23,6 +25,13 @@ Route::get('/categories/{category}', [FrontendCategoryController::class, 'show']
 Route::get('/menus', [FrontendMenuController::class, 'index'])->name('menus.index');
 // Chart
 Route::get('/menus/{id}', [FrontendMenuController::class, 'show'])->name('menus.show');
+
+// Pesan dari meja lewat QR (tanpa akun)
+Route::prefix('meja/{token}')->name('meja.')->controller(MejaController::class)->group(function () {
+    Route::get('/', 'menu')->name('menu');
+    Route::post('/pesan', 'pesan')->middleware('throttle:10,1')->name('pesan');
+    Route::get('/pesanan/{kode}', 'pesanan')->name('pesanan');
+});
 
 // Pelanggan: keranjang, checkout, pembayaran, invoice
 Route::middleware('auth:pelanggan')->group(function () {
@@ -76,6 +85,19 @@ Route::middleware(['auth', 'check.role:1'])->group(function () {
         Route::post('/transaksi/{kode}/bayar', 'bayar')->name('bayar');
         Route::post('/transaksi/{kode}/batal', 'batal')->name('batal');
         Route::get('/transaksi/{kode}/struk', 'struk')->name('struk');
+        Route::post('/transaksi/{kode}/terima', 'terima')->name('terima');
+        Route::get('/meja', 'meja')->name('meja');
+        Route::get('/notifikasi', 'notifikasi')->name('notifikasi');
+    });
+
+    // Layar dapur (Kitchen Display)
+    Route::prefix('dapur')->name('dapur.')->controller(DapurController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/tiket', 'tiket')->name('tiket');
+        Route::post('/item/{item}', 'majukanItem')->name('item');
+        Route::post('/tiket/{kode}', 'prosesTiket')->name('proses');
+        Route::get('/tiket/{kode}/cetak', 'cetak')->name('cetak');
+        Route::post('/menu/{menu}/tersedia', 'aturMenu')->name('menu');
     });
 });
 
@@ -83,6 +105,9 @@ Route::middleware(['auth', 'check.role:1'])->name('admin.')->prefix('admin')->gr
     Route::get('/', [AdminController::class, 'index'])->name('index');
     Route::resource('/categories', CategoryController::class);
     Route::resource('/menus', MenuController::class);
+    Route::get('/tables/qr', [TableController::class, 'qrSemua'])->name('tables.qr.semua');
+    Route::get('/tables/{table}/qr', [TableController::class, 'qr'])->name('tables.qr');
+    Route::post('/tables/{table}/qr/reset', [TableController::class, 'resetQr'])->name('tables.qr.reset');
     Route::resource('/tables', TableController::class);
     Route::get('/pengaturan', [PengaturanKedaiController::class, 'edit'])->name('pengaturan.edit');
     Route::post('/pengaturan', [PengaturanKedaiController::class, 'update'])->name('pengaturan.update');

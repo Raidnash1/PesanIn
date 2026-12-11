@@ -17,7 +17,9 @@
                 </div>
                 <div class="card-body">
                     <p>
-                        Dibawah ini adalah data meja yang telah anda buat. <span class="d-none d-md-inline">
+                        Dibawah ini adalah data meja yang telah anda buat. Tempel QR di tiap meja supaya tamu bisa
+                        memesan sendiri dari HP: <a href="{{ route('admin.tables.qr.semua') }}" target="_blank">cetak QR semua meja ⇾</a>
+                        <span class="d-none d-md-inline">
                             Data dibawah juga bisa kamu edit dengan menekan logo
                             pencil
                             berwarna ungu dan hapus dengan menekan logo sampah berwarna merah.
@@ -42,6 +44,7 @@
                                         <th>Jumlah Tamu</th>
                                         <th>Status</th>
                                         <th>Location</th>
+                                        <th>QR</th>
                                         <th>Opsi</th>
                                     </tr>
                                 </thead>
@@ -54,6 +57,16 @@
                                             <td>{{ $item->guest_number }}</td>
                                             <td>{{ $item->status->name }}</td>
                                             <td>{{ $item->location->name }}</td>
+                                            <td class="text-nowrap">
+                                                @if ($item->qr_token)
+                                                    <a href="{{ route('admin.tables.qr', $item->id) }}" target="_blank" class="btn btn-light btn-sm">Cetak QR</a>
+                                                    <form action="{{ route('admin.tables.qr.reset', $item->id) }}" method="POST" class="d-inline"
+                                                        onsubmit="return confirm('Ganti QR meja {{ $item->name }}? QR lama yang sudah ditempel tidak bisa dipakai lagi.')">
+                                                        @csrf
+                                                        <button class="btn btn-link btn-sm px-1">Ganti</button>
+                                                    </form>
+                                                @endif
+                                            </td>
                                             <td>
 
                                                 <a href="{{ route('admin.tables.edit', $item->id) }}"
@@ -100,6 +113,7 @@
                                         <th>Jumlah Tamu</th>
                                         <th>Status</th>
                                         <th>Location</th>
+                                        <th>QR</th>
                                         <th>Opsi</th>
                                     </tr>
                                 </tfoot>

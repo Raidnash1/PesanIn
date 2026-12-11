@@ -11,6 +11,17 @@ class Menu extends Model
 
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'tersedia' => 'boolean',
+    ];
+
+    /**
+     * Menu baru selalu tersedia (nilai default kolom belum terbaca sebelum disimpan ulang).
+     */
+    protected $attributes = [
+        'tersedia' => true,
+    ];
+
     public function categories()
     {
         return $this->belongsToMany(Category::class, 'category_menu');

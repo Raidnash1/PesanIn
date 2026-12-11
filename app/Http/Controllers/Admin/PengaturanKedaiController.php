@@ -30,6 +30,8 @@ class PengaturanKedaiController extends Controller
             'lebar_struk' => ['required', Rule::in([58, 80])],
         ]);
 
+        $data['qr_order_aktif'] = $request->boolean('qr_order_aktif');
+
         Auth::user()->update($data);
 
         return redirect()->route('admin.pengaturan.edit')->with('success', 'Pengaturan kedai disimpan.');

@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Transaksi;
 use App\Models\TransaksiItem;
+use App\Services\Dapur;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class PesananController extends Controller
 {
@@ -37,7 +39,7 @@ class PesananController extends Controller
     /**
      * Majukan status dapur satu item: Antri -> Dimasak -> Selesai.
      */
-    public function updateStatus($itemId)
+    public function updateStatus(Dapur $dapur, $itemId)
     {
         $item = $this->itemKedai()->find($itemId);
 
@@ -45,17 +47,11 @@ class PesananController extends Controller
             return redirect()->back()->with('danger', 'Pesanan tidak ditemukan');
         }
 
-        if ($item->status === 'menunggu') {
-            return redirect()->back()->with('warning', 'Pesanan ini belum dibayar. Proses pembayarannya dulu di kasir.');
+        try {
+            $dapur->majukan($item);
+        } catch (ValidationException $e) {
+            return redirect()->back()->with('warning', collect($e->errors())->flatten()->first());
         }
-
-        $berikutnya = TransaksiItem::ALUR_DAPUR[$item->status] ?? null;
-
-        if (! $berikutnya) {
-            return redirect()->back()->with('warning', 'Pesanan sudah selesai');
-        }
-
-        $item->update(['status' => $berikutnya]);
 
         return redirect()->back()->with('success', 'Status pesanan diperbarui');
     }
