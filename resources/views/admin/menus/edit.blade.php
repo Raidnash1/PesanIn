@@ -11,21 +11,10 @@
     <div>
         <!-- pages title header start-->
         <div class="container-fluid">
-            <div class="page-title">
-                <div class="card card-absolute mt-5 mt-md-4">
-                    <div class="card-header bg-primary">
-                        <h5 class="text-white">🍕 • Edit Menu </h5>
-                    </div>
-                    <div class="card-body">
-                        <p>
-                            Dibawah ini adalah halaman untuk edit menu. <span class="d-none d-md-inline">
-                                Menu yang telah kamu edit nantinya muncul di halaman landing page
-
-                            </span>
-                        </p>
-                    </div>
-                </div>
-            </div>
+            <x-spanduk gambar="menu" :judul="'Ubah Menu ' . $menu->name"
+                teks="Perubahan langsung terlihat di kasir dan di halaman pesan tamu.">
+                <a href="{{ url('/admin/menus') }}" class="btn btn-light">Kembali ke Menu</a>
+            </x-spanduk>
         </div>
         <!-- pages title header end-->
         <!-- main content start-->
@@ -34,7 +23,7 @@
                 <div class="col-sm-12">
                     <div class="card">
                         <div class="card-header">
-                            <h5>Edit Menu</h5>
+                            <h5>Data menu</h5>
                         </div>
                         <div class="card-body add-post">
                             @if ($errors->any())
@@ -147,7 +136,7 @@
 
                                 <div class="col-sm-12">
                                     <div class="btn-showcase">
-                                        <button class="btn btn-primary" type="submit">Tambah</button>
+                                        <button class="btn btn-primary" type="submit">Simpan Perubahan</button>
                                         <input class="btn btn-light" type="reset" value="Reset">
                                     </div>
                                 </div>

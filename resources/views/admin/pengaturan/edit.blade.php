@@ -3,7 +3,10 @@
 @section('title', 'Pengaturan Kedai — PesanIn')
 @section('content')
 
-<div class="container-fluid pt-3">
+<div class="container-fluid">
+    <x-spanduk gambar="pengaturan" judul="Pengaturan Kedai"
+        teks="Atur tarif pajak dan service, tulisan di struk, dan QRIS kedai untuk pembayaran non-tunai." />
+
     @if ($errors->any())
         <div class="alert alert-danger">
             @foreach ($errors->all() as $error)
@@ -69,7 +72,7 @@
                             <label class="form-check-label" for="qr_order_aktif">Tamu bisa memesan sendiri lewat QR meja</label>
                             <div><small class="text-muted">
                                 Matikan sementara bila ada pesanan iseng. QR tiap meja bisa dicetak di menu
-                                <a href="{{ route('admin.tables.index') }}">Data Meja</a>.
+                                <a href="{{ route('admin.tables.index') }}">Meja &amp; QR</a>.
                             </small></div>
                         </div>
                         <button type="submit" class="btn btn-primary">Simpan</button>

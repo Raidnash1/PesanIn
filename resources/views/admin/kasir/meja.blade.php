@@ -9,22 +9,29 @@
 
 <style>
     .denah { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
-    .denah .meja { border: 2px solid #e5e7eb; border-radius: 12px; padding: 12px; background: #fff; color: inherit; text-decoration: none; display: block; }
-    .denah .meja:hover { border-color: #9ca3af; }
-    .denah .meja.terisi { border-color: #7366ff; background: #f5f4ff; }
-    .denah .meja.baru { border-color: #f59f00; background: #fff8e6; }
+    .page-body .denah a.meja { color: var(--pi-tinta); }
+    .denah .meja { border: 2px dashed var(--pi-garis); border-radius: 12px; padding: 12px; background: #fff; color: inherit; text-decoration: none; display: block; min-height: 112px; }
+    .denah .meja:hover { border-color: #a9a49a; text-decoration: none; }
+    .denah .meja:focus-visible { outline: 2px solid var(--pi-tinta); outline-offset: 2px; }
+    .denah .meja.terisi { border: 2px solid var(--pi-tinta); }
+    .denah .meja.baru { border-color: var(--pi-kuning-tua); background: var(--pi-kuning-muda); }
     .denah .nama { font-size: 20px; font-weight: 700; }
     .legenda span { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; margin: 0 4px 0 12px; border: 2px solid; }
 </style>
 
-<div class="container-fluid pt-3">
+<div class="container-fluid">
+    <x-spanduk gambar="meja" judul="Denah Meja"
+        teks="Lihat meja mana yang kosong dan mana yang masih punya tagihan. Ketuk meja untuk membuka tagihannya.">
+        <a href="{{ route('kasir.index') }}" class="btn btn-primary">Transaksi Baru</a>
+    </x-spanduk>
+
     <div class="card">
         <div class="card-header pb-0 d-flex flex-wrap justify-content-between align-items-center">
-            <h5 class="mb-2">Denah Meja</h5>
+            <h5 class="mb-2">Semua Meja</h5>
             <div class="small legenda mb-2">
-                <span style="border-color:#e5e7eb"></span>Kosong
-                <span style="border-color:#7366ff; background:#f5f4ff"></span>Terisi
-                <span style="border-color:#f59f00; background:#fff8e6"></span>Pesanan baru
+                <span style="border: 2px dashed var(--pi-garis)"></span>Kosong
+                <span style="border-color: var(--pi-tinta)"></span>Terisi
+                <span style="border-color: var(--pi-kuning-tua); background: var(--pi-kuning-muda)"></span>Menunggu diterima
             </div>
         </div>
         <div class="card-body">
@@ -47,18 +54,18 @@
                             <small class="text-muted">{{ $m->guest_number }} org</small>
                         </div>
                         @if ($daftar->isEmpty())
-                            <div class="text-muted small mt-2">Kosong · ketuk untuk pesanan baru</div>
+                            <div class="text-muted small mt-2">Kosong. Ketuk untuk pesanan baru.</div>
                         @else
                             @foreach ($daftar as $t)
                                 <div class="small mt-2">
                                     <strong>{{ $t->nama_tampil }}</strong> · {{ $t->kode }}<br>
-                                    {{ $rp($t->total) }} · {{ $t->status_bayar_label }}
+                                    <span class="uang">{{ $rp($t->total) }}</span> · {{ $t->status_bayar_label }}
                                 </div>
                             @endforeach
-                            <div class="small mt-2">
-                                @if ($menunggu)<span class="badge bg-warning text-dark">{{ $menunggu }} menunggu kasir</span>@endif
-                                @if ($diDapur)<span class="badge bg-primary">{{ $diDapur }} di dapur</span>@endif
-                                @if ($siap)<span class="badge bg-success">{{ $siap }} siap</span>@endif
+                            <div class="mt-2">
+                                @if ($menunggu)<span class="pi-label pi-label-kuning">{{ $menunggu }} menunggu kasir</span>@endif
+                                @if ($diDapur)<span class="pi-label pi-label-biru">{{ $diDapur }} di dapur</span>@endif
+                                @if ($siap)<span class="pi-label pi-label-hijau">{{ $siap }} siap</span>@endif
                             </div>
                         @endif
                     </a>

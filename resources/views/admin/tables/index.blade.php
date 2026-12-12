@@ -10,27 +10,11 @@
     @endpush
 
     <div class="container-fluid">
-        <div class="page-title">
-            <div class="card card-absolute mt-5 mt-md-4">
-                <div class="card-header bg-primary">
-                    <h5 class="text-white">🪑 • Data Meja</h5>
-                </div>
-                <div class="card-body">
-                    <p>
-                        Dibawah ini adalah data meja yang telah anda buat. Tempel QR di tiap meja supaya tamu bisa
-                        memesan sendiri dari HP: <a href="{{ route('admin.tables.qr.semua') }}" target="_blank">cetak QR semua meja ⇾</a>
-                        <span class="d-none d-md-inline">
-                            Data dibawah juga bisa kamu edit dengan menekan logo
-                            pencil
-                            berwarna ungu dan hapus dengan menekan logo sampah berwarna merah.
-                            tambah
-                            kategori
-                            <a href="{{ url('/admin/tables/create') }}">disini ⇾</a>
-                        </span>
-                    </p>
-                </div>
-            </div>
-        </div>
+        <x-spanduk gambar="qr" judul="Meja & QR"
+            teks="Tempel QR di tiap meja supaya tamu bisa memesan sendiri dari HP.">
+            <a href="{{ url('/admin/tables/create') }}" class="btn btn-primary">Tambah Meja</a>
+            <a href="{{ route('admin.tables.qr.semua') }}" target="_blank" class="btn btn-light">Cetak Semua QR</a>
+        </x-spanduk>
 
         <div class="row">
             <div class="col-sm-12">
@@ -40,12 +24,12 @@
                             <table class="display" id="auto-fill">
                                 <thead>
                                     <tr>
-                                        <th>Nama Meja</th>
-                                        <th>Jumlah Tamu</th>
+                                        <th>Meja</th>
+                                        <th>Kursi</th>
                                         <th>Status</th>
-                                        <th>Location</th>
+                                        <th>Lokasi</th>
                                         <th>QR</th>
-                                        <th>Opsi</th>
+                                        <th></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -55,22 +39,22 @@
                                                 <div class="font-weight-bold">{{ $item->name }}</div>
                                             </td>
                                             <td>{{ $item->guest_number }}</td>
-                                            <td>{{ $item->status->name }}</td>
-                                            <td>{{ $item->location->name }}</td>
+                                            <td>{{ ['pending' => 'Dipesan', 'avaliable' => 'Tersedia', 'unavaliable' => 'Tidak tersedia'][$item->status->value] ?? $item->status->name }}</td>
+                                            <td>{{ ['front' => 'Depan', 'inside' => 'Dalam', 'outside' => 'Luar'][$item->location->value] ?? $item->location->name }}</td>
                                             <td class="text-nowrap">
                                                 @if ($item->qr_token)
                                                     <a href="{{ route('admin.tables.qr', $item->id) }}" target="_blank" class="btn btn-light btn-sm">Cetak QR</a>
                                                     <form action="{{ route('admin.tables.qr.reset', $item->id) }}" method="POST" class="d-inline"
                                                         onsubmit="return confirm('Ganti QR meja {{ $item->name }}? QR lama yang sudah ditempel tidak bisa dipakai lagi.')">
                                                         @csrf
-                                                        <button class="btn btn-link btn-sm px-1">Ganti</button>
+                                                        <button class="btn btn-light btn-sm">Ganti</button>
                                                     </form>
                                                 @endif
                                             </td>
                                             <td>
 
                                                 <a href="{{ route('admin.tables.edit', $item->id) }}"
-                                                    class="btn btn-info px-2">
+                                                    class="btn btn-light btn-ikon" title="Ubah" aria-label="Ubah">
                                                     <svg xmlns="http://www.w3.org/2000/svg"
                                                         class="icon icon-tabler icon-tabler-edit" width="16" height="16"
                                                         viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
@@ -84,10 +68,10 @@
                                                     </svg>
                                                 </a>
                                                 <form action="{{ route('admin.tables.destroy', $item->id) }}"
-                                                    method="POST" class="d-inline">
+                                                    method="POST" onsubmit="return confirm('Hapus {{ $item->name }}?')" class="d-inline">
                                                     @csrf
                                                     @method('delete')
-                                                    <button class="btn btn-danger px-2">
+                                                    <button class="btn btn-danger btn-ikon" title="Hapus" aria-label="Hapus">
                                                         <svg xmlns="http://www.w3.org/2000/svg"
                                                             class="icon icon-tabler icon-tabler-trash" width="16"
                                                             height="16" viewBox="0 0 24 24" stroke-width="2"
@@ -109,12 +93,12 @@
                                 </tbody>
                                 <tfoot>
                                     <tr>
-                                        <th>Nama Meja</th>
-                                        <th>Jumlah Tamu</th>
+                                        <th>Meja</th>
+                                        <th>Kursi</th>
                                         <th>Status</th>
-                                        <th>Location</th>
+                                        <th>Lokasi</th>
                                         <th>QR</th>
-                                        <th>Opsi</th>
+                                        <th></th>
                                     </tr>
                                 </tfoot>
                             </table>

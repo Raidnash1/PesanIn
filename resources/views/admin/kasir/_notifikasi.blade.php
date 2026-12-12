@@ -1,9 +1,12 @@
 {{-- Pemberitahuan pesanan QR/aplikasi baru, tanpa memuat ulang halaman (keranjang kasir tidak hilang). --}}
-<div id="notif-pesanan" class="position-fixed bottom-0 end-0 m-3 shadow rounded bg-warning p-3 d-none" style="z-index: 1080; max-width: 320px" role="status">
-    <div class="fw-bold mb-1"><span id="notif-jumlah"></span> pesanan menunggu kasir</div>
+<div id="notif-pesanan" class="position-fixed bottom-0 end-0 m-3 p-3 bg-white rounded d-none" role="status"
+    style="z-index: 1080; max-width: 320px; border: 1px solid var(--pi-kuning-garis); border-left: 6px solid var(--pi-kuning); box-shadow: 0 8px 30px rgba(0,0,0,.12)">
+    <div class="fw-bold mb-1"><span id="notif-jumlah"></span> pesanan menunggu diterima</div>
     <div id="notif-daftar" class="small mb-2"></div>
-    <a href="{{ url()->current() }}" class="btn btn-dark btn-sm">Muat ulang</a>
-    <button type="button" class="btn btn-link btn-sm text-dark" onclick="this.parentElement.classList.add('d-none')">Tutup</button>
+    <div class="d-flex gap-2">
+        <a href="{{ url()->current() }}" class="btn btn-primary btn-sm">Muat ulang</a>
+        <button type="button" class="btn btn-light btn-sm" onclick="this.closest('#notif-pesanan').classList.add('d-none')">Tutup</button>
+    </div>
 </div>
 
 @push('scripts')

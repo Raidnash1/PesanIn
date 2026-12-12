@@ -11,21 +11,10 @@
     <div>
         <!-- pages title header start-->
         <div class="container-fluid">
-            <div class="page-title">
-                <div class="card card-absolute mt-5 mt-md-4">
-                    <div class="card-header bg-primary">
-                        <h5 class="text-white">🍕 • Tambah Menu Baru</h5>
-                    </div>
-                    <div class="card-body">
-                        <p>
-                            Dibawah ini adalah halaman untuk tambah menu. <span class="d-none d-md-inline">
-                                Menu yang telah kamu tambahkan nantinya muncul di halaman landing page
-
-                            </span>
-                        </p>
-                    </div>
-                </div>
-            </div>
+            <x-spanduk gambar="menu" judul="Tambah Menu"
+                teks="Menu baru langsung muncul di kasir dan di halaman pesan tamu lewat QR meja.">
+                <a href="{{ url('/admin/menus') }}" class="btn btn-light">Kembali ke Menu</a>
+            </x-spanduk>
         </div>
         <!-- pages title header end-->
         <!-- main content start-->
@@ -34,7 +23,7 @@
                 <div class="col-sm-12">
                     <div class="card">
                         <div class="card-header">
-                            <h5>Tambah Menu</h5>
+                            <h5>Data menu</h5>
                         </div>
                         <div class="card-body add-post">
                             @if ($errors->any())

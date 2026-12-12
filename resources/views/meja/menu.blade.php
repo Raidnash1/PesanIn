@@ -7,7 +7,7 @@
     .kategori { overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
     .kategori::-webkit-scrollbar { display: none; }
     .kategori .btn { border-radius: 99px; }
-    .kategori .btn.active { background: var(--aksen); border-color: var(--aksen); color: #fff; }
+    .kategori .btn.active { background: #fff5d1; border-color: var(--tinta); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); font-weight: 600; }
     .menu-item { background: #fff; border-radius: 12px; }
     .menu-item img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; background: #eee; flex-shrink: 0; }
     .menu-item .desk { font-size: 13px; color: #6c757d; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
