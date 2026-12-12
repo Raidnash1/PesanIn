@@ -10,26 +10,10 @@
     @endpush
 
     <div class="container-fluid">
-        <div class="page-title">
-            <div class="card card-absolute mt-5 mt-md-4">
-                <div class="card-header bg-primary">
-                    <h5 class="text-white">🍰 • Kategori Makanan & Minuman</h5>
-                </div>
-                <div class="card-body">
-                    <p>
-                        Dibawah ini adalah data kategori makanan dan minuman yang telah anda buat. <span
-                            class="d-none d-md-inline">
-                            Catatan dibawah juga bisa kamu edit dengan menekan logo
-                            pencil
-                            berwarna ungu dan hapus dengan menekan logo sampah berwarna merah.
-                            tambah
-                            kategori
-                            <a href="{{ url('/admin/categories/create') }}">disini ⇾</a>
-                        </span>
-                    </p>
-                </div>
-            </div>
-        </div>
+        <x-spanduk gambar="kategori" judul="Kategori"
+            teks="Kelompok menu yang tampil sebagai filter di kasir dan di halaman pesan tamu.">
+            <a href="{{ url('/admin/categories/create') }}" class="btn btn-primary">Tambah Kategori</a>
+        </x-spanduk>
 
         <div class="row">
             <div class="col-sm-12">
@@ -68,7 +52,7 @@
                                             <td>
 
                                                 <a href="{{ route('admin.categories.edit', $item->id) }}"
-                                                    class="btn btn-info px-2">
+                                                    class="btn btn-light btn-ikon" title="Ubah" aria-label="Ubah">
                                                     <svg xmlns="http://www.w3.org/2000/svg"
                                                         class="icon icon-tabler icon-tabler-edit" width="16" height="16"
                                                         viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
@@ -82,10 +66,10 @@
                                                     </svg>
                                                 </a>
                                                 <form action="{{ route('admin.categories.destroy', $item->id) }}"
-                                                    method="POST" class="d-inline">
+                                                    method="POST" onsubmit="return confirm('Hapus {{ $item->name }}?')" class="d-inline">
                                                     @csrf
                                                     @method('delete')
-                                                    <button class="btn btn-danger px-2">
+                                                    <button class="btn btn-danger btn-ikon" title="Hapus" aria-label="Hapus">
                                                         <svg xmlns="http://www.w3.org/2000/svg"
                                                             class="icon icon-tabler icon-tabler-trash" width="16"
                                                             height="16" viewBox="0 0 24 24" stroke-width="2"

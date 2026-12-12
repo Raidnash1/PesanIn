@@ -3,7 +3,10 @@
 @section('title', 'Info Pembayaran — PesanIn')
 @section('content')
 
-<div class="container-fluid pt-3">
+<div class="container-fluid">
+    <x-spanduk gambar="pembayaran" judul="Info Pembayaran"
+        teks="Rekening dan QRIS PesanIn yang dilihat kedai saat membayar langganan." />
+
     @if ($errors->any())
         <div class="alert alert-danger">
             @foreach ($errors->all() as $error)

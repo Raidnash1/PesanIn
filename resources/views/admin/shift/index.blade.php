@@ -9,7 +9,20 @@
     $tampilkanSeharusnya = auth()->user()->isPemilik();
 @endphp
 
-<div class="container-fluid pt-3">
+<div class="container-fluid">
+    @if ($shift)
+        <x-spanduk gambar="shift" judul="Shift sedang berjalan"
+            teks="Dibuka {{ $shift->dibuka_at->format('d-m-Y H:i') }} ({{ $shift->dibuka_at->locale('id')->diffForHumans(null, true) }} lalu). Tutup shift di akhir jam kerja untuk mencocokkan uang di laci.">
+            <a href="{{ route('kasir.index') }}" class="btn btn-primary">Ke Kasir</a>
+            @if ($tampilkanSeharusnya)
+                <a href="{{ route('shift.cetak', [$shift, 'cetak' => 1]) }}" target="_blank" class="btn btn-light">Cetak Rekap Sementara</a>
+            @endif
+        </x-spanduk>
+    @else
+        <x-spanduk gambar="shift" judul="Shift Saya"
+            teks="Buka shift sebelum mulai berjualan supaya uang laci dan penjualan tercatat atas nama Anda." />
+    @endif
+
     @if ($errors->any())
         <div class="alert alert-danger">
             @foreach ($errors->all() as $error)
@@ -39,42 +52,29 @@
             </div>
         </div>
     @else
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-            <div>
-                <h4 class="mb-1">Shift sedang berjalan</h4>
-                <span class="text-muted">Dibuka {{ $shift->dibuka_at->format('d-m-Y H:i') }} ({{ $shift->dibuka_at->diffForHumans(null, true) }})</span>
-            </div>
-            <div class="mt-2 mt-md-0">
-                <a href="{{ route('kasir.index') }}" class="btn btn-light">Ke Kasir</a>
-                @if ($tampilkanSeharusnya)
-                    <a href="{{ route('shift.cetak', [$shift, 'cetak' => 1]) }}" target="_blank" class="btn btn-outline-dark">Cetak Rekap Sementara</a>
-                @endif
-            </div>
-        </div>
-
         <div class="row">
             <div class="col-lg-7">
                 <div class="card">
                     <div class="card-header pb-0"><h5>Rekap</h5></div>
                     <div class="card-body">
-                        <table class="table table-sm mb-0">
+                        <table class="pi-ringkasan">
                             <tr><td>Modal awal</td><td class="text-end">{{ $rp($shift->kas_awal) }}</td></tr>
                             <tr><td>Penjualan tunai</td><td class="text-end">{{ $rp($ringkasan['penjualan_tunai']) }}</td></tr>
                             <tr><td>Kas masuk</td><td class="text-end">{{ $rp($ringkasan['kas_masuk']) }}</td></tr>
                             <tr><td>Kas keluar</td><td class="text-end">-{{ $rp($ringkasan['kas_keluar']) }}</td></tr>
                             @if ($tampilkanSeharusnya)
-                                <tr class="fw-bold"><td>Uang yang seharusnya di laci</td><td class="text-end">{{ $rp($ringkasan['kas_seharusnya']) }}</td></tr>
+                                <tr class="pi-jumlah"><td>Uang yang seharusnya di laci</td><td class="text-end">{{ $rp($ringkasan['kas_seharusnya']) }}</td></tr>
                             @endif
                         </table>
-                        <hr>
-                        <table class="table table-sm mb-0">
+                        <h6 class="mt-4 mb-2">Penjualan per metode</h6>
+                        <table class="pi-ringkasan">
                             @foreach ($ringkasan['per_metode'] as $metode)
                                 <tr>
                                     <td>{{ $metode['label'] }} <small class="text-muted">({{ $metode['kali'] }}×)</small></td>
                                     <td class="text-end">{{ $rp($metode['total']) }}</td>
                                 </tr>
                             @endforeach
-                            <tr class="fw-bold"><td>Total penjualan ({{ $ringkasan['jumlah_tagihan'] }} tagihan)</td><td class="text-end">{{ $rp($ringkasan['total_penjualan']) }}</td></tr>
+                            <tr class="pi-jumlah"><td>Total penjualan ({{ $ringkasan['jumlah_tagihan'] }} tagihan)</td><td class="text-end">{{ $rp($ringkasan['total_penjualan']) }}</td></tr>
                         </table>
                     </div>
                 </div>
@@ -98,17 +98,17 @@
                                 <input type="text" name="keterangan" class="form-control" maxlength="150" placeholder="Keterangan, mis. beli es batu" required value="{{ old('keterangan') }}" aria-label="Keterangan">
                             </div>
                             <div class="col-sm-3 d-grid">
-                                <button type="submit" class="btn btn-outline-primary">Catat</button>
+                                <button type="submit" class="btn btn-primary">Catat</button>
                             </div>
                         </form>
 
                         @forelse ($shift->kasMutasis as $mutasi)
-                            <div class="d-flex justify-content-between border-bottom py-1">
+                            <div class="d-flex justify-content-between gap-2 border-bottom py-2">
                                 <span>
                                     {{ $mutasi->created_at->format('H:i') }} · {{ $mutasi->keterangan }}
                                     <small class="text-muted">({{ $mutasi->user->nama_user ?? '-' }})</small>
                                 </span>
-                                <span class="{{ $mutasi->jenis === 'keluar' ? 'text-danger' : 'text-success' }}">
+                                <span class="uang text-nowrap {{ $mutasi->jenis === 'keluar' ? 'text-danger' : 'text-success' }}">
                                     {{ $mutasi->jenis === 'keluar' ? '-' : '+' }}{{ $rp($mutasi->jumlah) }}
                                 </span>
                             </div>
@@ -120,7 +120,7 @@
             </div>
 
             <div class="col-lg-5">
-                <div class="card border-dark">
+                <div class="card">
                     <div class="card-header pb-0">
                         <h5>Tutup Shift</h5>
                         <p class="mb-0">Hitung semua uang tunai di laci, lalu masukkan jumlahnya.</p>
@@ -135,7 +135,7 @@
                             <div class="small mb-3" id="info-selisih" aria-live="polite"></div>
                             <label class="form-label" for="catatan">Catatan (opsional)</label>
                             <input type="text" class="form-control mb-3" id="catatan" name="catatan" maxlength="255" value="{{ old('catatan') }}">
-                            <button type="submit" class="btn btn-dark w-100">Tutup Shift</button>
+                            <button type="submit" class="btn btn-primary w-100">Tutup Shift</button>
                         </form>
                     </div>
                 </div>

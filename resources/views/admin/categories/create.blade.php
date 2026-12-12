@@ -12,21 +12,10 @@
     <div>
         <!-- pages title header start-->
         <div class="container-fluid">
-            <div class="page-title">
-                <div class="card card-absolute mt-5 mt-md-4">
-                    <div class="card-header bg-primary">
-                        <h5 class="text-white">🍕 • Tambah Kategori Baru</h5>
-                    </div>
-                    <div class="card-body">
-                        <p>
-                            Dibawah ini adalah halaman untuk tambah kategori. <span class="d-none d-md-inline">
-                                Kategori yang telah kamu tambahkan nantinya muncul di halaman landing page
-
-                            </span>
-                        </p>
-                    </div>
-                </div>
-            </div>
+            <x-spanduk gambar="kategori" judul="Tambah Kategori"
+                teks="Kategori mengelompokkan menu, dan tampil sebagai filter di kasir dan di halaman pesan tamu.">
+                <a href="{{ url('/admin/categories') }}" class="btn btn-light">Kembali ke Kategori</a>
+            </x-spanduk>
         </div>
         <!-- pages title header end-->
         <!-- main content start-->
@@ -35,7 +24,7 @@
                 <div class="col-sm-12">
                     <div class="card">
                         <div class="card-header">
-                            <h5>Tambah Kategori</h5>
+                            <h5>Data kategori</h5>
                         </div>
                         <div class="card-body add-post">
                             @if ($errors->any())

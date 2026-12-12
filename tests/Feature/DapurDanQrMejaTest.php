@@ -67,7 +67,7 @@ class DapurDanQrMejaTest extends TestCase
 
         // Belum diterima: belum muncul di dapur, tapi muncul di kasir.
         $this->actingAs($kedai)->get(route('dapur.tiket'))->assertOk()->assertDontSee($transaksi->kode);
-        $this->actingAs($kedai)->get(route('kasir.index'))->assertOk()->assertSee('Pesanan Baru')->assertSee('Rina');
+        $this->actingAs($kedai)->get(route('kasir.index'))->assertOk()->assertSee('Menunggu Diterima')->assertSee('Rina');
         $this->actingAs($kedai)->getJson(route('kasir.notifikasi'))->assertOk()->assertJson(['jumlah' => 1]);
 
         $this->actingAs($kedai)->post(route('kasir.terima', $transaksi->kode))->assertSessionHas('success');

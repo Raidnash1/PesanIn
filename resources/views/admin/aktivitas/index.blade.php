@@ -3,13 +3,12 @@
 @section('title', 'Aktivitas Kasir — PesanIn')
 @section('content')
 
-<div class="container-fluid pt-3">
+<div class="container-fluid">
+    <x-spanduk gambar="catatan" judul="Aktivitas Kasir"
+        teks="Pembatalan, hapus item, diskon, kas keluar, serta buka dan tutup shift tercatat di sini. Baris kuning perlu diperhatikan." />
+
     <div class="card">
-        <div class="card-header pb-0">
-            <h5>Aktivitas Kasir</h5>
-            <p class="mb-0">Pembatalan, hapus item, diskon, kas keluar, dan buka/tutup shift. Baris kuning perlu diperhatikan.</p>
-        </div>
-        <div class="card-body">
+        <div class="card-body pt-4">
             <form method="GET" class="row g-2 mb-3">
                 <div class="col-sm-3">
                     <input type="date" name="tanggal" class="form-control" value="{{ request('tanggal') }}" aria-label="Tanggal">
@@ -30,7 +29,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-sm-3 d-grid"><button class="btn btn-outline-primary">Saring</button></div>
+                <div class="col-sm-3 d-grid"><button class="btn btn-light">Saring</button></div>
             </form>
 
             <div class="table-responsive">

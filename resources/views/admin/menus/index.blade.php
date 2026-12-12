@@ -10,26 +10,10 @@
     @endpush
 
     <div class="container-fluid">
-        <div class="page-title">
-            <div class="card card-absolute mt-5 mt-md-4">
-                <div class="card-header bg-primary">
-                    <h5 class="text-white">🍔 • Katalog Menu Makanan & Minuman</h5>
-                </div>
-                <div class="card-body">
-                    <p>
-                        Dibawah ini adalah data menu makanan dan minuman yang telah anda buat. <span
-                            class="d-none d-md-inline">
-                            Menu dibawah juga bisa kamu edit dengan menekan logo
-                            pencil
-                            berwarna ungu dan hapus dengan menekan logo sampah berwarna merah.
-                            tambah
-                            kategori
-                            <a href="{{ url('/admin/menus/create') }}">disini ⇾</a>
-                        </span>
-                    </p>
-                </div>
-            </div>
-        </div>
+        <x-spanduk gambar="menu" judul="Menu"
+            teks="Menu yang dijual. Tandai menu habis dari layar dapur.">
+            <a href="{{ url('/admin/menus/create') }}" class="btn btn-primary">Tambah Menu</a>
+        </x-spanduk>
 
         <div class="row">
             <div class="col-sm-12">
@@ -63,12 +47,12 @@
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td>Rp.{{ $item->price }}
+                                            <td class="uang" data-order="{{ (int) $item->price }}">Rp{{ number_format($item->price, 0, ',', '.') }}
                                             </td>
                                             <td>
 
                                                 <a href="{{ route('admin.menus.edit', $item->id) }}"
-                                                    class="btn btn-info px-2">
+                                                    class="btn btn-light btn-ikon" title="Ubah" aria-label="Ubah">
                                                     <svg xmlns="http://www.w3.org/2000/svg"
                                                         class="icon icon-tabler icon-tabler-edit" width="16"
                                                         height="16" viewBox="0 0 24 24" stroke-width="2"
@@ -83,11 +67,11 @@
                                                         </line>
                                                     </svg>
                                                 </a>
-                                                <form action="{{ route('admin.menus.destroy', $item->id) }}" method="POST"
+                                                <form action="{{ route('admin.menus.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Hapus {{ $item->name }}?')"
                                                     class="d-inline">
                                                     @csrf
                                                     @method('delete')
-                                                    <button class="btn btn-danger px-2">
+                                                    <button class="btn btn-danger btn-ikon" title="Hapus" aria-label="Hapus">
                                                         <svg xmlns="http://www.w3.org/2000/svg"
                                                             class="icon icon-tabler icon-tabler-trash" width="16"
                                                             height="16" viewBox="0 0 24 24" stroke-width="2"
@@ -120,9 +104,6 @@
                             </table>
                         </div>
 
-                        <a class="btn btn-primary" href="{{ url('/admin/menus/create') }}">
-                            <h5 class="text-white mt-2">TAMBAH MENU +</h5>
-                        </a>
 
 
                     </div>

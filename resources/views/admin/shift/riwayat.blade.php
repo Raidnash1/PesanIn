@@ -7,13 +7,12 @@
     $rp = fn ($n) => ($n < 0 ? '-' : '') . 'Rp' . number_format(abs((int) $n), 0, ',', '.');
 @endphp
 
-<div class="container-fluid pt-3">
+<div class="container-fluid">
+    <x-spanduk gambar="laporan" judul="Laporan Shift"
+        teks="Semua shift kasir beserta hasil hitung uang laci. Selisih merah berarti uang di laci kurang dari yang seharusnya." />
+
     <div class="card">
-        <div class="card-header pb-0">
-            <h5>Laporan Shift</h5>
-            <p class="mb-0">Selisih merah = uang di laci kurang dari yang seharusnya.</p>
-        </div>
-        <div class="card-body">
+        <div class="card-body pt-4">
             <form method="GET" class="row g-2 mb-3">
                 <div class="col-sm-4 col-lg-3">
                     <input type="date" name="tanggal" class="form-control" value="{{ request('tanggal') }}" aria-label="Tanggal">
@@ -26,7 +25,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-sm-4 col-lg-2 d-grid"><button class="btn btn-outline-primary">Saring</button></div>
+                <div class="col-sm-4 col-lg-2 d-grid"><button class="btn btn-light">Saring</button></div>
             </form>
 
             <div class="table-responsive">
@@ -50,7 +49,7 @@
                                 <td>{{ $shift->dibuka_at->format('d-m-Y H:i') }}</td>
                                 <td>
                                     @if ($shift->terbuka())
-                                        <span class="badge bg-warning text-dark">Masih terbuka</span>
+                                        <span class="pi-label pi-label-kuning">Masih terbuka</span>
                                     @else
                                         {{ $shift->ditutup_at->format('d-m-Y H:i') }}
                                     @endif

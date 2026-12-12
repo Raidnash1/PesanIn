@@ -11,21 +11,10 @@
     <div>
         <!-- pages title header start-->
         <div class="container-fluid">
-            <div class="page-title">
-                <div class="card card-absolute mt-5 mt-md-4">
-                    <div class="card-header bg-primary">
-                        <h5 class="text-white">🪑 • Edit Meja Baru</h5>
-                    </div>
-                    <div class="card-body">
-                        <p>
-                            Dibawah ini adalah halaman untuk tambah menu. <span class="d-none d-md-inline">
-                                Menu yang telah kamu tambahkan nantinya muncul di halaman landing page
-
-                            </span>
-                        </p>
-                    </div>
-                </div>
-            </div>
+            <x-spanduk gambar="qr" :judul="'Ubah Meja ' . $table->name"
+                teks="Nama meja tampil di denah meja dan di setiap tagihan meja ini.">
+                <a href="{{ url('/admin/tables') }}" class="btn btn-light">Kembali ke Meja & QR</a>
+            </x-spanduk>
         </div>
         <!-- pages title header end-->
         <!-- main content start-->
@@ -34,7 +23,7 @@
                 <div class="col-sm-12">
                     <div class="card">
                         <div class="card-header">
-                            <h5>Tambah Meja</h5>
+                            <h5>Data meja</h5>
                         </div>
                         <div class="card-body add-post">
                             @if ($errors->any())
@@ -131,7 +120,7 @@
 
                                 <div class="col-sm-12">
                                     <div class="btn-showcase">
-                                        <button class="btn btn-primary" type="submit">Tambah</button>
+                                        <button class="btn btn-primary" type="submit">Simpan Perubahan</button>
                                         <input class="btn btn-light" type="reset" value="Reset">
                                     </div>
                                 </div>

@@ -78,6 +78,6 @@ class PesananController extends Controller
             ? Transaksi::milikKedai($this->kedaiId())->with('meja', 'pelanggan', 'items')->where('status', 'aktif')->orderBy('id')->get()
             : collect();
 
-        return view('admin.pesanan.index', compact('items', 'menungguBayar'));
+        return view('admin.pesanan.index', compact('items', 'menungguBayar', 'status'));
     }
 }

@@ -3,20 +3,14 @@
 @section('title', 'Karyawan — PesanIn')
 @section('content')
 
-<div class="container-fluid pt-3">
+<div class="container-fluid">
+    <x-spanduk gambar="karyawan" judul="Karyawan"
+        teks="Kasir bisa memakai kasir, denah meja, shift, dan layar dapur. Dapur hanya layar dapur dan daftar pesanan. Karyawan masuk lewat halaman login biasa.">
+        <a href="{{ route('admin.karyawan.create') }}" class="btn btn-primary">Tambah Karyawan</a>
+    </x-spanduk>
+
     <div class="card">
-        <div class="card-header pb-0 d-flex flex-wrap justify-content-between align-items-center">
-            <div class="mb-2">
-                <h5>Karyawan</h5>
-                <p class="mb-0">
-                    <strong>Kasir</strong>: kasir, denah meja, shift, layar dapur.
-                    <strong>Dapur</strong>: layar dapur & daftar pesanan.
-                    Karyawan login lewat halaman login biasa.
-                </p>
-            </div>
-            <a href="{{ route('admin.karyawan.create') }}" class="btn btn-primary mb-2">Tambah Karyawan</a>
-        </div>
-        <div class="card-body">
+        <div class="card-body pt-4">
             <div class="table-responsive">
                 <table class="table">
                     <thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status</th><th></th></tr></thead>
@@ -28,11 +22,11 @@
                                 <td>{{ $k->peran_label }}</td>
                                 <td>
                                     @if (! $k->aktif)
-                                        <span class="badge bg-secondary">Nonaktif</span>
+                                        <span class="pi-label pi-label-merah">Nonaktif</span>
                                     @elseif ($shiftTerbuka->has($k->id))
-                                        <span class="badge bg-success">Shift sejak {{ \Illuminate\Support\Carbon::parse($shiftTerbuka[$k->id])->format('H:i') }}</span>
+                                        <span class="pi-label pi-label-hijau">Shift sejak {{ \Illuminate\Support\Carbon::parse($shiftTerbuka[$k->id])->format('H:i') }}</span>
                                     @else
-                                        <span class="badge bg-light text-dark">Aktif</span>
+                                        <span class="pi-label">Aktif</span>
                                     @endif
                                 </td>
                                 <td class="text-nowrap text-end">

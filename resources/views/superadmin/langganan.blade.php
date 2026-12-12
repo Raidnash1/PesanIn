@@ -7,7 +7,10 @@
     $rp = fn ($n) => 'Rp' . number_format($n, 0, ',', '.');
 @endphp
 
-<div class="container-fluid pt-3">
+<div class="container-fluid">
+    <x-spanduk gambar="langganan" judul="Langganan Kedai"
+        teks="Konfirmasi pembayaran langganan dari kedai setelah uangnya masuk, lalu pantau masa aktif setiap kedai." />
+
     <div class="card">
         <div class="card-header pb-0">
             <h5>Menunggu Konfirmasi ({{ $menunggu->count() }})</h5>
